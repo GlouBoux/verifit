@@ -111,7 +111,7 @@ public final class DayActions
                         return;
                     }
 
-                    int copiedCount = data().copySetsToDay(sourceDate, destinationDate, selectedNames);
+                    int copiedCount = data().copySetsToDay(sourceDate, destinationDate, selectedNames, move);
                     if (move)
                     {
                         // Seance entiere deplacee : son commentaire ("Cycle A Force"...)

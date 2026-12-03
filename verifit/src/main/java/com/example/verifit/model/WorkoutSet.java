@@ -192,6 +192,16 @@ public class WorkoutSet {
     public boolean hasStartTimestamp() {return this.startTimestamp != null;}
     public void markStarted(long nowMillis) {this.startTimestamp = nowMillis;}
 
+    // Reprend l'etat "fait" d'une autre serie : coche, heure de coche, debut. Utilise par
+    // "Move Workout" (BUG corrige, retour Romain 04/12/2026 : une seance deplacee perdait
+    // toutes ses coches et leurs heures, donc le repos et l'export Coaching).
+    public void copyProgressFrom(WorkoutSet other)
+    {
+        this.isCompleted = other.isCompleted;
+        this.timestamp = other.timestamp;
+        this.startTimestamp = other.startTimestamp;
+    }
+
 
     // Vrai si la serie a un plan du script (planComment non vide).
     public boolean hasPlanComment()

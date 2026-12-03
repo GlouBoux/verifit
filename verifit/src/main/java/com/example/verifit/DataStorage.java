@@ -215,7 +215,12 @@ public class DataStorage {
     // Retourne le nombre de series copiees (0 si sourceDate/exerciseNames ne
     // correspond a rien - l'appelant peut alors avertir l'utilisateur sans avoir
     // modifie quoi que ce soit).
-    public int copySetsToDay(String sourceDate, String destinationDate, List<String> exerciseNames)
+    // keepProgress (BUG corrige, retour Romain 04/12/2026) : vrai pour "Move Workout",
+    // qui doit garder les coches, leurs heures et les debuts de serie (une seance
+    // deplacee perdait tout, donc repos et export Coaching) ; faux pour "Copy Workout",
+    // dont les copies sont des series a refaire.
+    public int copySetsToDay(String sourceDate, String destinationDate, List<String> exerciseNames,
+                             boolean keepProgress)
     {
         int sourceDayPosition = getDayPosition(sourceDate);
         if (sourceDayPosition < 0)
@@ -271,6 +276,10 @@ public class DataStorage {
             // partage exactement le meme risque.
             copy.setPlannedReps(set.getPlannedReps());
             copy.setPlannedWeight(set.getPlannedWeight());
+            if (keepProgress)
+            {
+                copy.copyProgressFrom(set);
+            }
             destinationDay.addSet(copy);
         }
 
@@ -290,8 +299,18 @@ public class DataStorage {
             return;
         }
         WorkoutDay sourceDay = workoutDays.get(sourceDayPosition);
-        workoutDays.get(destinationDayPosition).receiveMovedComment(sourceDay.getComment());
+        WorkoutDay destinationDay = workoutDays.get(destinationDayPosition);
+        destinationDay.receiveMovedComment(sourceDay.getComment());
         sourceDay.setComment("");
+
+        // Chrono de la seance (retour Romain 04/12/2026) : il suit aussi la seance, sauf si
+        // le jour d'arrivee a deja le sien (on ne l'ecrase pas).
+        if (destinationDay.getSessionStartTimestamp() == null && sourceDay.getSessionStartTimestamp() != null)
+        {
+            destinationDay.setSessionStartTimestamp(sourceDay.getSessionStartTimestamp());
+            destinationDay.setSessionEndTimestamp(sourceDay.getSessionEndTimestamp());
+            sourceDay.cancelSession();
+        }
     }
 
     // Retire les series des exercices nommes du jour donne - utilise par "Move a
