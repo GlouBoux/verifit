@@ -114,6 +114,13 @@ public final class DayActions
                     int copiedCount = data().copySetsToDay(sourceDate, destinationDate, selectedNames);
                     if (move)
                     {
+                        // Seance entiere deplacee : son commentaire ("Cycle A Force"...)
+                        // la suit (retour Romain 03/12/2026). Deplacement partiel : il
+                        // reste sur le jour source, qui garde des series.
+                        if (copiedCount > 0 && selectedNames.size() == exerciseNames.length)
+                        {
+                            data().moveWorkoutComment(sourceDate, destinationDate);
+                        }
                         data().removeExerciseSetsFromDay(sourceDate, selectedNames);
                     }
 

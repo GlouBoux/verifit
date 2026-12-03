@@ -536,6 +536,29 @@ public class WorkoutDay {
         Comment = comment;
     }
 
+    // BUG corrige (retour Romain 03/12/2026) : "Move Workout" perdait le commentaire de
+    // seance ("Cycle A Force"...) - seules les series etaient recopiees, puis le jour
+    // source vide etait supprime avec son commentaire. Recoit le commentaire d'un jour
+    // deplace ici : pris tel quel si ce jour n'en a pas, ajoute a la ligne sinon (sans
+    // doublon si c'est le meme texte).
+    public void receiveMovedComment(String movedComment)
+    {
+        String moved = movedComment == null ? "" : movedComment.trim();
+        if (moved.isEmpty())
+        {
+            return;
+        }
+        String current = getComment().trim();
+        if (current.isEmpty())
+        {
+            Comment = moved;
+        }
+        else if (!current.equals(moved))
+        {
+            Comment = current + "\n" + moved;
+        }
+    }
+
     // --- Supersets (Vague 2 du plan de migration, retour Romain 07/09/2026) ---
 
     public ArrayList<SupersetGroup> getSupersetGroups()

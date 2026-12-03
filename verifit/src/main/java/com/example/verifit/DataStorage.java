@@ -277,6 +277,23 @@ public class DataStorage {
         return setsToCopy.size();
     }
 
+    // "Move a Workout" de la seance ENTIERE (tous les exercices coches) : le commentaire
+    // de seance suit les series vers la destination (voir
+    // WorkoutDay.receiveMovedComment()). A appeler apres copySetsToDay() et AVANT
+    // removeExerciseSetsFromDay(), qui supprime le jour source une fois vide.
+    public void moveWorkoutComment(String sourceDate, String destinationDate)
+    {
+        int sourceDayPosition = getDayPosition(sourceDate);
+        int destinationDayPosition = getDayPosition(destinationDate);
+        if (sourceDayPosition < 0 || destinationDayPosition < 0)
+        {
+            return;
+        }
+        WorkoutDay sourceDay = workoutDays.get(sourceDayPosition);
+        workoutDays.get(destinationDayPosition).receiveMovedComment(sourceDay.getComment());
+        sourceDay.setComment("");
+    }
+
     // Retire les series des exercices nommes du jour donne - utilise par "Move a
     // Workout" APRES copySetsToDay() vers la destination, pour ne pas dupliquer les
     // series (voir MainActivity/DayActivity.moveWorkout()). Supprime le jour lui-meme
