@@ -52,6 +52,17 @@ android {
         buildConfig true
     }
 
+    // Retour Romain 03/12/2026 : avertissement Android « pas compatible avec les pages de 16 ko »
+    // a chaque lancement. Les .so de Chaquopy sont bien compiles en 16 ko, mais AGP 7.4.2 les
+    // range non compresses dans l'APK avec un alignement de 4 ko seulement (le 16 ko n'arrive
+    // qu'avec AGP 8.5.1). Compresses, ils sont extraits a l'installation et l'alignement dans
+    // l'APK ne compte plus. A retirer si AGP passe un jour en 8.5.1 ou plus.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
     buildTypes {
         // Lot M0.2 (14/11/2026) : "FitEngine Dev", installable A COTE de l'app de tous les jours
         // (qui est le build debug, signe avec la cle debug : on n'y touche pas). Meme code, meme
