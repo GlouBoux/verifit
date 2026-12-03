@@ -107,6 +107,37 @@ public class CoachingExportRestTest
         assertEquals("Squat", s.get("exercise").getAsString());
     }
 
+    // 02/12/2026 : debut de serie marque -> repos exact et duree reelle exportes ;
+    // restSeconds reste l'ecart brut entre deux coches.
+    @Test
+    public void debutMarque_reposExactEtDureeDeSerie()
+    {
+        WorkoutSet s1 = set("Pendulum", T0);
+        WorkoutSet s2 = new WorkoutSet("2026-10-01", "Pendulum", "Legs", 14.0, 14.5);
+        s2.markStarted(T0 + 630_000L);
+        s2.markCompleted(true, T0 + 690_000L);
+        WorkoutSet s3 = set("Pendulum", T0 + 1_300_000L);
+        JsonArray sets = setsOf(exportOf(s1, s2, s3));
+
+        JsonObject j1 = sets.get(1).getAsJsonObject();
+        assertEquals(690, j1.get("restSeconds").getAsInt());
+        assertEquals(630, j1.get("restExactSeconds").getAsInt());
+        assertEquals(60, j1.get("setSeconds").getAsInt());
+
+        JsonObject j2 = sets.get(2).getAsJsonObject();
+        assertEquals(610, j2.get("restSeconds").getAsInt());
+        assertFalse(j2.has("restExactSeconds"));
+        assertFalse(j2.has("setSeconds"));
+
+        // 1re serie de l'exercice, meme avec un debut marque : pas de repos exact.
+        WorkoutSet first = new WorkoutSet("2026-10-01", "Pendulum", "Legs", 5.0, 14.0);
+        first.markStarted(T0);
+        first.markCompleted(true, T0 + 30_000L);
+        JsonObject jf = setsOf(exportOf(first)).get(0).getAsJsonObject();
+        assertFalse(jf.has("restExactSeconds"));
+        assertEquals(30, jf.get("setSeconds").getAsInt());
+    }
+
     @Test
     public void jourSansSerie()
     {

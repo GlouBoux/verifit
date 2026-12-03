@@ -106,6 +106,55 @@
 
     </LinearLayout>
 
+    <!-- Barre "serie en cours" (retour Romain 03/12/2026, voir SetRunBar) : "Start" quand
+         une serie pas encore faite est selectionnee (tap sur sa ligne), puis le chrono de
+         la serie et "Stop" (= coche la serie). En haut de l'ecran, loin de Delete.
+         Masquee par defaut, affichee par SetRunBar. -->
+    <LinearLayout
+        android:id="@+id/set_run_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="10dp"
+        android:background="@color/row_highlight"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="2dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/rest_timer_bar"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/tv_set_run"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/core_black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            tools:text="S2 en cours · 0:42" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/bt_set_run"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="104dp"
+            android:textAllCaps="false"
+            android:textColor="@color/core_white"
+            android:textSize="16sp"
+            app:cornerRadius="10dp"
+            tools:text="Stop" />
+
+    </LinearLayout>
+
     <ImageButton
         android:id="@+id/plus_reps"
         android:layout_width="50dp"
@@ -162,7 +211,7 @@
         android:textColor="@color/core_black"
         android:textSize="20sp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/rest_timer_bar" />
+        app:layout_constraintTop_toBottomOf="@+id/set_run_bar" />
 
     <!-- Reglage reel pendant la saisie d'un exercice assiste (retour Romain 20/10/2026,
          voir AssistDisplay) : "assistance 20 kg (10 kg/cote)" pour la charge tapee,

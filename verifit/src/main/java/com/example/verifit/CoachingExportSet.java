@@ -43,6 +43,14 @@ public class CoachingExportSet
     // exercice ou quand il est inconnu (voir SetRest). Ajout compatible : schemaVersion
     // reste a 1, les lecteurs qui ignorent les cles inconnues ne sont pas affectes.
     private final Long restSeconds;
+    // Precision du 02/12/2026 : restSeconds reste l'ECART BRUT entre deux coches (repos +
+    // duree de la serie). Les deux champs suivants, OPTIONNELS eux aussi, n'existent que
+    // si le debut de la serie a ete marque (appui long sur la case, voir
+    // WorkoutSet.startTimestamp) : repos exact (debut de cette serie moins fin de la
+    // precedente) et duree reelle de la serie. L'estimation affichee dans l'app ("repos
+    // ~7:30") n'est volontairement pas exportee : le PC connait is_hold et peut la refaire.
+    private final Long restExactSeconds;
+    private final Long setSeconds;
 
     public CoachingExportSet(WorkoutSet set)
     {
@@ -51,6 +59,13 @@ public class CoachingExportSet
 
     public CoachingExportSet(WorkoutSet set, Long restSeconds)
     {
+        this(set, restSeconds, null, null);
+    }
+
+    public CoachingExportSet(WorkoutSet set, Long restSeconds, Long restExactSeconds, Long setSeconds)
+    {
+        this.restExactSeconds = restExactSeconds;
+        this.setSeconds = setSeconds;
         this.date = set.getDate();
         this.exercise = set.getExerciseName();
         this.category = set.getCategory();

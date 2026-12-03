@@ -165,12 +165,12 @@ public class SetRestTest
         List<WorkoutSet> hspu = Arrays.asList(h1, h2, h3);
 
         assertEquals("", SetRest.labelAt(pelican, 0, day));
-        assertEquals("repos 6:25", SetRest.labelAt(pelican, 1, day));
-        assertEquals("repos 6:21", SetRest.labelAt(pelican, 2, day));
-        assertEquals("repos 12:23", SetRest.labelAt(pelican, 3, day));
+        assertEquals("repos ~6:05", SetRest.labelAt(pelican, 1, day));
+        assertEquals("repos ~6:01", SetRest.labelAt(pelican, 2, day));
+        assertEquals("repos ~12:03", SetRest.labelAt(pelican, 3, day));
         assertEquals("", SetRest.labelAt(hspu, 0, day));
-        assertEquals("repos 5:09", SetRest.labelAt(hspu, 1, day));
-        assertEquals("repos 5:56", SetRest.labelAt(hspu, 2, day));
+        assertEquals("repos ~4:49", SetRest.labelAt(hspu, 1, day));
+        assertEquals("repos ~5:36", SetRest.labelAt(hspu, 2, day));
 
         assertEquals(Arrays.asList(null, 385L, 381L, 743L, null, 309L, 356L),
                 SetRest.restSecondsForDay(day));
@@ -203,7 +203,7 @@ public class SetRestTest
         List<WorkoutSet> sets = Arrays.asList(set(T0), set(T0 + 135_000L), set(null));
 
         assertEquals("", SetRest.labelAt(sets, 0, sets));
-        assertEquals("repos 2:15", SetRest.labelAt(sets, 1, sets));
+        assertEquals("repos ~1:55", SetRest.labelAt(sets, 1, sets));
         assertEquals("", SetRest.labelAt(sets, 2, sets));
     }
 
@@ -290,8 +290,8 @@ public class SetRestTest
         s3.markCompleted(true, T0 + 240_000L);
 
         assertEquals("", SetRest.labelAt(sets, 0, sets));
-        assertEquals("repos 1:30", SetRest.labelAt(sets, 1, sets));
-        assertEquals("repos 2:30", SetRest.labelAt(sets, 2, sets));
+        assertEquals("repos ~1:18", SetRest.labelAt(sets, 1, sets));
+        assertEquals("repos ~2:18", SetRest.labelAt(sets, 2, sets));
     }
 
     @Test
@@ -307,7 +307,7 @@ public class SetRestTest
         List<WorkoutSet> sets = Arrays.asList(s1, s2, s3);
 
         assertEquals("", SetRest.labelAt(sets, 1, sets));
-        assertEquals("repos 4:00", SetRest.labelAt(sets, 2, sets));
+        assertEquals("repos ~3:48", SetRest.labelAt(sets, 2, sets));
     }
 
     // Retour Romain 16/10/2026 (capture Leg Extension) : deux series ajoutees via Save

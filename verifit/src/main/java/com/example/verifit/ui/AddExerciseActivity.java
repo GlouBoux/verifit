@@ -136,6 +136,11 @@ public class AddExerciseActivity extends AppCompatActivity {
     private TextView tvWeightAssist;
     private RestTimerBarTicker restTimerBarTicker;
 
+    // Barre "serie en cours", Start/Stop (retour Romain 03/12/2026, voir SetRunBar).
+    // Statique comme les autres elements partages de cet ecran : editSet() et
+    // cancelEditSet() (statiques) la rafraichissent sans attendre le prochain tick.
+    private static SetRunBar setRunBar;
+
     // Cle SharedPreferences du reglage "Auto Start" du minuteur de REPOS (07/09/2026) -
     // demande initiale de Romain dans fitnotes-fork-todo.md ("Nouvelles demandes",
     // 06/09/2026) : "ajouter start timer quand on valide la premiere serie". Feature
@@ -232,6 +237,11 @@ public class AddExerciseActivity extends AppCompatActivity {
         // dialogue que l'icone "Timer" de la barre d'outils (menu "...", R.id.timer).
         restTimerBarContainer.setOnClickListener(v -> setupTimer());
 
+        // Barre "serie en cours", boutons Start/Stop (retour Romain 03/12/2026, voir
+        // SetRunBar). Start arrete le minuteur de repos : il sonnerait pendant la serie.
+        setRunBar = new SetRunBar(this, findViewById(R.id.set_run_bar), findViewById(R.id.tv_set_run),
+                findViewById(R.id.bt_set_run), this::resetTimer);
+
         // Self Explanatory I guess
         initActivity();
 
@@ -270,6 +280,10 @@ public class AddExerciseActivity extends AppCompatActivity {
         restTimerBarTicker.refresh();
         restTimerBarTicker.start();
 
+        // Serie en cours : demarree sur un autre exercice, ou temps a rattraper apres
+        // un passage par la camera.
+        setRunBar.start();
+
         // Volet de navigation : le nombre de series par exercice (et l'exercice
         // courant surligne) a pu changer entre-temps (retour d'un autre ecran).
         refreshNavPanel();
@@ -282,6 +296,7 @@ public class AddExerciseActivity extends AppCompatActivity {
         // visible - la valeur reelle reste sur WorkoutDay, pas sur ce Handler.
         sessionTimer.stop();
         restTimerBarTicker.stop();
+        setRunBar.stop();
     }
 
     // Retour Romain 18/09/2026 (implicite, comportement standard d'un volet de
@@ -1111,6 +1126,12 @@ public class AddExerciseActivity extends AppCompatActivity {
         // (retour Romain 07/09/2026, "je ne sais pas sur quelle ligne je me trouve") -
         // voir AddExerciseWorkoutSetAdapter.onBindViewHolder().
         workoutSetAdapter2.notifyDataSetChanged();
+
+        // Serie pas encore faite : la barre propose "Start" tout de suite.
+        if (setRunBar != null)
+        {
+            setRunBar.refresh();
+        }
     }
 
     // Desselectionne la serie en cours d'edition (retour Romain 07/09/2026, retap sur
@@ -1128,6 +1149,11 @@ public class AddExerciseActivity extends AppCompatActivity {
         AddExerciseActivity.et_weight.setText("");
 
         workoutSetAdapter2.notifyDataSetChanged();
+
+        if (setRunBar != null)
+        {
+            setRunBar.refresh();
+        }
     }
 
     // Allege l'IHM (retour Romain 07/09/2026, "les boutons UPDATE et DELETE de la

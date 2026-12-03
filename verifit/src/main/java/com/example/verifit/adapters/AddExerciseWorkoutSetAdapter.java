@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.verifit.AssistDisplay;
+import com.example.verifit.HoldExercises;
 import com.example.verifit.R;
 import com.example.verifit.SetCommentSheet;
 import com.example.verifit.SessionTimerTicker;
@@ -70,6 +71,32 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
         prSetKeys = (exerciseName != null)
                 ? MainActivity.dataStorage.getRepRangePRKeys(exerciseName)
                 : new HashSet<String>();
+    }
+
+    // Coche/decoche une serie et sauvegarde : geste de la case "serie faite", repris tel
+    // quel par le bouton Stop de la barre de serie en cours (retour Romain 03/12/2026,
+    // voir SetRunBar). Repos reel (retour Romain 16/10/2026) : seule la coche horodate la
+    // serie (cocher = maintenant, decocher = efface), Save et Update n'en posent pas. Voir
+    // WorkoutSet.markCompleted() et SetRest.
+    public static void markCompleted(Context context, WorkoutSet set, boolean completed, long nowMillis)
+    {
+        set.markCompleted(completed, nowMillis);
+
+        if (completed)
+        {
+            // Chrono de seance : la premiere serie cochee du jour le demarre (Auto Start
+            // actif, jamais une reprise apres Stop, voir WorkoutDay.startSessionOnFirstLog()).
+            // Depuis le 16/10/2026 (retour Romain), c'est le SEUL geste de saisie qui le
+            // demarre : Save et Update ne le font plus.
+            int dayPosition = MainActivity.dataStorage.getDayPosition(set.getDate());
+            if (dayPosition >= 0)
+            {
+                MainActivity.dataStorage.getWorkoutDays().get(dayPosition).startSessionOnFirstLog(
+                        SessionTimerTicker.isAutoStartEnabled(context), nowMillis, WorkoutDay.dateKey(nowMillis));
+            }
+        }
+
+        MainActivity.dataStorage.saveWorkoutData(context);
     }
 
     public interface OnSelectionChangedListener {
@@ -223,7 +250,7 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
                 MainActivity.dataStorage.getKnownExercises(), boundSet.getExerciseName());
         holder.tv_set_rest.setText(AssistDisplay.joinWithRest(
                 AssistDisplay.shortLabel(assistConfig, boundSet.getWeight()),
-                SetRest.labelAt(Workout_Sets, position, selectedDaySets())));
+                SetRest.labelAt(Workout_Sets, position, selectedDaySets(), HoldExercises.names(ct))));
 
         holder.checkbox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         holder.checkbox.setChecked(selectedPositions.contains(position));
@@ -248,31 +275,8 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
                     return;
                 }
 
-                boolean isCompleted = holder.completedCheckbox.isChecked();
-                WorkoutSet tapped = Workout_Sets.get(adapterPosition);
-
-                // Repos reel (retour Romain 16/10/2026) : seule la case "serie faite"
-                // horodate la serie (cocher = maintenant, decocher = efface), Save et
-                // Update n'en posent plus. Voir WorkoutSet.markCompleted() et SetRest.
-                tapped.markCompleted(isCompleted, System.currentTimeMillis());
-
-                if (isCompleted)
-                {
-                    // Chrono de seance : la premiere serie cochee du jour le demarre
-                    // (Auto Start actif, jamais une reprise apres Stop, voir
-                    // WorkoutDay.startSessionOnFirstLog()). Depuis le 16/10/2026 (retour
-                    // Romain), c'est le SEUL geste de saisie qui le demarre : Save et
-                    // Update ne le font plus.
-                    int dayPosition = MainActivity.dataStorage.getDayPosition(tapped.getDate());
-                    if (dayPosition >= 0)
-                    {
-                        long now = System.currentTimeMillis();
-                        MainActivity.dataStorage.getWorkoutDays().get(dayPosition).startSessionOnFirstLog(
-                                SessionTimerTicker.isAutoStartEnabled(ct), now, WorkoutDay.dateKey(now));
-                    }
-                }
-
-                MainActivity.dataStorage.saveWorkoutData(ct);
+                markCompleted(ct, Workout_Sets.get(adapterPosition), holder.completedCheckbox.isChecked(),
+                        System.currentTimeMillis());
 
                 // Le libelle "repos" de cette serie et de la suivante en depend.
                 notifyItemChanged(adapterPosition);

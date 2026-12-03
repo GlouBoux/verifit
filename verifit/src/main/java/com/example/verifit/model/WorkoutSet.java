@@ -72,6 +72,16 @@ public class WorkoutSet {
     // refleter fidelement l'etat reel de l'epoque plutot que de tout remettre a zero.
     private boolean isCompleted;
 
+    // Debut de la serie (epoch millis), FACULTATIF : pose par le bouton Start au moment
+    // de se mettre sous la machine (retour Romain 02/12/2026, "le repos affiche compte
+    // aussi la duree de la serie" ; bouton Start/Stop depuis le 03/12/2026, voir SetRun).
+    // Sert uniquement au repos exact (debut de cette serie moins fin de la precedente,
+    // voir SetRest) et a la duree reelle de la serie. Absent (null) : le repos est estime
+    // en retirant une duree de serie estimee. Garde quand on decoche (c'est un fait
+    // independant) ; un nouveau Start le remplace. Gson retombe sur null pour les
+    // donnees anterieures.
+    private Long startTimestamp;
+
 
     public WorkoutSet()
     {
@@ -176,6 +186,11 @@ public class WorkoutSet {
         this.isCompleted = completed;
         this.timestamp = completed ? Long.valueOf(nowMillis) : null;
     }
+
+    // Debut de serie (voir le champ startTimestamp).
+    public Long getStartTimestamp() {return this.startTimestamp;}
+    public boolean hasStartTimestamp() {return this.startTimestamp != null;}
+    public void markStarted(long nowMillis) {this.startTimestamp = nowMillis;}
 
 
     // Vrai si la serie a un plan du script (planComment non vide).
