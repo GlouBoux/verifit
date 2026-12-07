@@ -70,6 +70,12 @@ android {
         // (src/dev/res/values/strings.xml), autres donnees internes, et dossier Documents/FitEngine_dev
         // (AppNames, via BuildConfig.DATA_FOLDER_SUFFIX) pour ne jamais ecrire dans le dossier
         // synchronise par Syncthing. Se choisit dans Build Variants (dev) ou : gradlew :verifit:assembleDev
+        // Lot M5b (04/12/2026) : validation en double du bilan de fin de seance lancee par Romain
+        // (lot M4 valide) : le bilan est actif dans l'app de tous les jours (build debug). Release
+        // reste a false (non utilise).
+        debug {
+            buildConfigField "boolean", "ENGINE_END_OF_SESSION", "true"
+        }
         dev {
             initWith debug
             signingConfig signingConfigs.debug
