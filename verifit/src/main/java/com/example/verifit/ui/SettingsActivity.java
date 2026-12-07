@@ -207,7 +207,7 @@ public class SettingsActivity extends AppCompatActivity {
             // Lot M5b.2 (21/11/2026) : bilan de fin de seance relance a la main.
             else if (key.equals("bilanmoteur"))
             {
-                EndOfSessionFlow.start(getActivity(), false);
+                EndOfSessionFlow.start(getActivity());
             }
             // Lot M5b.3 : historique des PR et annulation.
             else if (key.equals("historiquepr"))

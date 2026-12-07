@@ -1,4 +1,5 @@
 package com.example.verifit.adapters;
+import android.app.Activity;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,9 +13,11 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.verifit.PendingBilan;
 import com.example.verifit.R;
 import com.example.verifit.model.WorkoutDay;
 import com.example.verifit.model.WorkoutExercise;
+import com.example.verifit.ui.EndOfSessionFlow;
 import com.example.verifit.ui.MainActivity;
 
 import java.text.DateFormat;
@@ -96,6 +99,23 @@ public class ViewPagerWorkoutDayAdapter extends RecyclerView.Adapter<ViewPagerWo
             holder.tv_workout_comment.setText(workoutComment);
         }
 
+        // Lot M5b.5 : bandeau « Bilan a valider » (chrono arrete, bilan pas encore valide).
+        if (EndOfSessionFlow.enabled() && PendingBilan.isPending(ct, Date_Str1))
+        {
+            holder.tv_bilan_pending.setVisibility(View.VISIBLE);
+            holder.tv_bilan_pending.setOnClickListener(v -> {
+                if (ct instanceof Activity)
+                {
+                    EndOfSessionFlow.start((Activity) ct);
+                }
+            });
+        }
+        else
+        {
+            holder.tv_bilan_pending.setVisibility(View.GONE);
+            holder.tv_bilan_pending.setOnClickListener(null);
+        }
+
         // Convert Date To Something Sensible
         try
         {
@@ -163,6 +183,7 @@ public class ViewPagerWorkoutDayAdapter extends RecyclerView.Adapter<ViewPagerWo
         private ImageButton img_bt_back;
         private ImageButton img_bt_next;
         private TextView tv_workout_comment;
+        private TextView tv_bilan_pending;
 
         // Retour Romain 05/09/2026 : réorganisation par glisser-déposer des exercices de
         // ce jour ("comme FitNotes"). Un seul ItemTouchHelper par ViewHolder, créé ici
@@ -190,6 +211,7 @@ public class ViewPagerWorkoutDayAdapter extends RecyclerView.Adapter<ViewPagerWo
             img_bt_back = itemView.findViewById(R.id.img_bt_back);
             img_bt_next = itemView.findViewById(R.id.img_bt_next);
             tv_workout_comment = itemView.findViewById(R.id.tv_workout_comment);
+            tv_bilan_pending = itemView.findViewById(R.id.tv_bilan_pending);
 
             itemTouchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
                     ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0)

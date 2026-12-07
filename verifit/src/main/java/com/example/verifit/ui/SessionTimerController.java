@@ -5,11 +5,13 @@ import android.view.View;
 import android.widget.CheckBox;
 import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 
+import com.example.verifit.PendingBilan;
 import com.example.verifit.R;
 import com.example.verifit.SessionTimerTicker;
 import com.example.verifit.WorkoutReportGenerator;
@@ -151,9 +153,15 @@ public final class SessionTimerController
             if (stopped)
             {
                 MainActivity.dataStorage.exportLatestCoachingAndNotify(activity.getApplicationContext());
-                // Lot M5b.2 : bilan de fin de seance (PR, suivi, journal), sans effet hors de la
-                // variante ou il est actif (BuildConfig.ENGINE_END_OF_SESSION).
-                EndOfSessionFlow.start(activity, true);
+                // Lot M5b.5 (07/12/2026) : le bilan n'est plus propose ici, Romain le valide apres
+                // sa review. Le jour est seulement marque : bandeau « Bilan a valider » dans
+                // l'onglet Workout (PendingBilan), qui ouvre le bilan.
+                if (EndOfSessionFlow.enabled())
+                {
+                    PendingBilan.mark(activity, day.getDate());
+                    Toast.makeText(activity, "Bilan à valider après ta review : bandeau sur ce jour dans l'onglet Workout",
+                            Toast.LENGTH_LONG).show();
+                }
             }
         });
 

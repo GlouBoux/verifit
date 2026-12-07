@@ -99,6 +99,25 @@
                 app:layout_constraintTop_toBottomOf="@+id/date_bg"
                 tools:layout_editor_absoluteX="16dp" />
 
+            <!-- Lot M5b.5 (07/12/2026) : bandeau « Bilan a valider », visible sur un jour dont
+                 le chrono a ete arrete et dont le bilan n'est pas encore valide (PendingBilan).
+                 Un appui ouvre le bilan. GONE sinon : le commentaire remonte contre blue_line. -->
+            <TextView
+                android:id="@+id/tv_bilan_pending"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/colorPrimary"
+                android:padding="10dp"
+                android:gravity="center"
+                android:text="Bilan à valider après ta review (appuie ici)"
+                android:textColor="@android:color/white"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/blue_line"
+                tools:visibility="visible" />
+
             <!-- Commentaire de la seance entiere (Vague 3 du plan de migration, retour
                  Romain 07/09/2026 - "Comment a Workout" de FitNotes, distinct du
                  commentaire par serie deja existant). GONE si aucun commentaire - voir
@@ -118,7 +137,7 @@
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/blue_line"
+                app:layout_constraintTop_toBottomOf="@+id/tv_bilan_pending"
                 tools:text="Great session, felt strong on bench"
                 tools:visibility="visible" />
 

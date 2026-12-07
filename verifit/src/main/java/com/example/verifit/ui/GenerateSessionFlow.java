@@ -22,6 +22,7 @@ import com.example.verifit.EngineContent;
 import com.example.verifit.EngineRepository;
 import com.example.verifit.EngineSession;
 import com.example.verifit.EngineStorage;
+import com.example.verifit.PendingBilan;
 import com.example.verifit.PythonEngine;
 import com.example.verifit.SessionPreview;
 import com.example.verifit.model.Exercise;
@@ -55,6 +56,26 @@ final class GenerateSessionFlow
     private GenerateSessionFlow() {}
 
     static void start(final Activity activity)
+    {
+        // Lot M5b.5 : un bilan pas encore valide laisse les PR d'avant la derniere seance ; la
+        // seance generee partirait de PR en retard. Simple rappel, on peut generer quand meme.
+        List<String> pending = EndOfSessionFlow.enabled() ? PendingBilan.days(activity) : new ArrayList<String>();
+        if (!pending.isEmpty())
+        {
+            new AlertDialog.Builder(activity)
+                    .setTitle("Bilan à valider")
+                    .setMessage("Le bilan de la séance " + PendingBilan.label(pending) + " n'est pas validé : "
+                            + "la séance générée partirait des PR d'avant. Valide-le d'abord (après ta review).")
+                    .setPositiveButton("Ouvrir le bilan", (d, w) -> EndOfSessionFlow.start(activity))
+                    .setNeutralButton("Générer quand même", (d, w) -> generate(activity))
+                    .setNegativeButton("Annuler", null)
+                    .show();
+            return;
+        }
+        generate(activity);
+    }
+
+    private static void generate(final Activity activity)
     {
         final DataStorage ds = MainActivity.dataStorage;
         if (ds == null)

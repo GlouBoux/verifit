@@ -22,25 +22,30 @@ import com.example.verifit.EngineEndOfSession;
 import com.example.verifit.EngineEndOfSessionView;
 import com.example.verifit.EngineRepository;
 import com.example.verifit.EngineStorage;
+import com.example.verifit.PendingBilan;
 import com.example.verifit.PythonEngine;
 
 import java.util.Date;
 
 /**
  * Bilan de fin de seance (lot M5b.2, 21/11/2026) : remplace dans l'app la sync du PC
- * (2_Sync_FitEngine.bat). Ouvert a l'arret du chrono de seance (apres l'export Coaching) et a
- * la main (Reglages > Moteur > Bilan de fin de seance). Actif seulement si
- * BuildConfig.ENGINE_END_OF_SESSION (variante de test pendant le developpement).
+ * (2_Sync_FitEngine.bat). Ouvert a la main : bandeau « Bilan a valider » de l'onglet Workout
+ * (pose a l'arret du chrono, voir PendingBilan, lot M5b.5), Reglages > Moteur > Bilan de fin de
+ * seance, et rappel de « Generer une seance ». Depuis le lot M5b.5, plus rien ne l'ouvre a
+ * l'arret du chrono : Romain le valide apres sa review. Actif seulement si
+ * BuildConfig.ENGINE_END_OF_SESSION.
  *
  * 1. export Coaching construit en memoire (fil principal : il lit le carnet), donnees du moteur
  *    lues et bilan calcule hors du fil principal (PythonEngine.endOfSession) ;
- * 2. affichage du bilan (EngineEndOfSessionView), boutons « Valider » et « Fermer » ;
- * 3. « Fermer » n'ecrit rien. « Valider » : export reconstruit et compare (seance modifiee
- *    entre-temps : bilan recalcule et reaffiche), copie automatique avant_bilan (arret si elle
- *    est impossible), donnees du moteur relues et comparees, nouveau contenu construit et
- *    valide (EngineEndOfSession.apply), ecriture fichier par fichier (trace des PR, journal,
- *    donnees, plans) puis relecture et comparaison (EngineRepository.rewrite), puis copie
- *    automatique apres_bilan (lot M5b.5, envoyee au PC par Syncthing).
+ * 2. affichage du bilan (EngineEndOfSessionView), boutons « Valider » et « Plus tard » (« OK »
+ *    s'il n'y a rien a ecrire, ce qui efface aussi les marques « bilan a valider ») ;
+ * 3. « Plus tard » n'ecrit rien et laisse les marques. « Valider » : export reconstruit et
+ *    compare (seance modifiee entre-temps : bilan recalcule et reaffiche), copie automatique
+ *    avant_bilan (arret si elle est impossible), donnees du moteur relues et comparees, nouveau
+ *    contenu construit et valide (EngineEndOfSession.apply), ecriture fichier par fichier (trace
+ *    des PR, journal, donnees, plans) puis relecture et comparaison (EngineRepository.rewrite),
+ *    puis copie automatique apres_bilan (lot M5b.5, envoyee au PC par Syncthing) et marques
+ *    effacees.
  */
 public final class EndOfSessionFlow
 {
@@ -53,9 +58,7 @@ public final class EndOfSessionFlow
         return BuildConfig.ENGINE_END_OF_SESSION;
     }
 
-    // automatic : ouvert par l'arret du chrono. Sans donnees du moteur, rien n'est montre ; sans
-    // rien de nouveau, un simple message court.
-    public static void start(final Activity activity, final boolean automatic)
+    public static void start(final Activity activity)
     {
         if (!enabled())
         {
@@ -68,10 +71,7 @@ public final class EndOfSessionFlow
         }
         if (ds.hasLoadProblem())
         {
-            if (!automatic)
-            {
-                message(activity, "Bilan impossible", "Les données de l'app sont illisibles. Restaure d'abord un backup.");
-            }
+            message(activity, "Bilan impossible", "Les données de l'app sont illisibles. Restaure d'abord un backup.");
             return;
         }
         final String timestamp = EngineEndOfSession.timestamp(new Date());
@@ -83,13 +83,11 @@ public final class EndOfSessionFlow
             EngineStorage.Loaded loaded = null;
             EngineEndOfSession.Result result = null;
             String error = null;
-            boolean silent = false;
             try
             {
                 loaded = EngineRepository.get(appContext);
                 if (loaded.status == EngineStorage.Status.EMPTY)
                 {
-                    silent = automatic;
                     error = "Aucune donnée du moteur dans l'app : importe-les d'abord (Réglages > Moteur).";
                 }
                 else if (loaded.status != EngineStorage.Status.OK)
@@ -110,7 +108,6 @@ public final class EndOfSessionFlow
             final EngineStorage.Loaded input = loaded;
             final EngineEndOfSession.Result done = result;
             final String failure = error;
-            final boolean quiet = silent;
             activity.runOnUiThread(() -> {
                 dismiss(activity, progress);
                 if (activity.isFinishing())
@@ -119,15 +116,7 @@ public final class EndOfSessionFlow
                 }
                 if (done == null)
                 {
-                    if (!quiet)
-                    {
-                        message(activity, "Bilan impossible", failure + "\n\nRien n'a été modifié.");
-                    }
-                    return;
-                }
-                if (automatic && !done.hasChanges())
-                {
-                    Toast.makeText(activity, "Bilan de fin de séance : rien de nouveau à enregistrer", Toast.LENGTH_LONG).show();
+                    message(activity, "Bilan impossible", failure + "\n\nRien n'a été modifié.");
                     return;
                 }
                 show(activity, input, export, timestamp, done);
@@ -152,12 +141,13 @@ public final class EndOfSessionFlow
                 .setCancelable(false);
         if (!result.hasChanges())
         {
-            builder.setPositiveButton("OK", null).show();
+            // Rien a ecrire : le moteur est a jour, plus aucun bilan n'attend.
+            builder.setPositiveButton("OK", (d, w) -> clearPending(activity)).show();
             return;
         }
         AlertDialog dialog = builder
                 .setPositiveButton("Valider", (d, w) -> validate(activity, input, export, timestamp, result))
-                .setNegativeButton("Fermer", null)
+                .setNegativeButton("Plus tard", null)
                 .show();
         Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         if (ok != null)
@@ -174,7 +164,7 @@ public final class EndOfSessionFlow
         if (!export.equals(ds.buildCoachingExportJson(timestamp)))
         {
             Toast.makeText(activity, "La séance a changé depuis le calcul : bilan recalculé, rien n'a été écrit.", Toast.LENGTH_LONG).show();
-            start(activity, false);
+            start(activity);
             return;
         }
         // Copie de l'etat actuel (seances, exercices et donnees du moteur) avant d'ecrire.
@@ -227,6 +217,10 @@ public final class EndOfSessionFlow
                 final String shownText = copyAfter
                         ? writtenText + "\n" + BackupManager.snapshotAfter(appContext, ds, "apres_bilan")
                         : writtenText;
+                if (copyAfter)
+                {
+                    clearPending(activity);
+                }
                 dismiss(activity, progress);
                 if (activity.isFinishing())
                 {
@@ -235,12 +229,23 @@ public final class EndOfSessionFlow
                 if (again)
                 {
                     Toast.makeText(activity, shownText, Toast.LENGTH_LONG).show();
-                    start(activity, false);
+                    start(activity);
                     return;
                 }
                 message(activity, shownTitle, shownText);
             });
         }, AppNames.FILE_PREFIX + "-bilan-valider").start();
+    }
+
+    // Lot M5b.5 : le bilan porte sur tout le carnet, donc plus aucun jour n'attend. Les pages de
+    // l'onglet Workout sont redessinees pour faire disparaitre le bandeau.
+    private static void clearPending(Activity activity)
+    {
+        PendingBilan.clearAll(activity);
+        if (MainActivity.viewPager2 != null && MainActivity.viewPager2.getAdapter() != null)
+        {
+            MainActivity.viewPager2.getAdapter().notifyDataSetChanged();
+        }
     }
 
     private static String summary(EngineEndOfSession.Result r, EngineContent written)
