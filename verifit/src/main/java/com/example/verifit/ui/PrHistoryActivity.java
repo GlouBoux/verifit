@@ -165,6 +165,7 @@ public class PrHistoryActivity extends AppCompatActivity
         new Thread(() -> {
             String title;
             String text;
+            boolean saved = false;
             try
             {
                 EngineStorage.Loaded current = EngineRepository.get(getApplicationContext());
@@ -177,6 +178,7 @@ public class PrHistoryActivity extends AppCompatActivity
                 {
                     EngineContent next = EnginePrHistory.apply(current.content, c);
                     EngineRepository.rewrite(getApplicationContext(), next, current.state);
+                    saved = true;
                     title = "PR annulés";
                     text = "Écrit et relu sur le téléphone : " + c.changes.size() + " RM remis, "
                             + c.correctedLines + " ligne(s) du journal marquée(s), " + c.restoredPlans.size()
@@ -193,8 +195,13 @@ public class PrHistoryActivity extends AppCompatActivity
                         + "« avant_annulation_pr » permet de revenir en arrière.";
             }
             final String shownTitle = title;
-            final String shownText = text;
+            final String writtenText = text;
+            final boolean copyAfter = saved;
             runOnUiThread(() -> {
+                // Lot M5b.5 (point D) : copie apres ecriture, meme si l'ecran a ete quitte entre-temps.
+                final String shownText = copyAfter
+                        ? writtenText + "\n" + BackupManager.snapshotAfter(getApplicationContext(), MainActivity.dataStorage, "apres_annulation_pr")
+                        : writtenText;
                 if (isFinishing())
                 {
                     return;

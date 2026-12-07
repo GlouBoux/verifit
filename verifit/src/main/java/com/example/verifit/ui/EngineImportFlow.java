@@ -190,6 +190,12 @@ public final class EngineImportFlow
                 {
                     text += "\n\n" + fillAssistance(appContext, preview);
                 }
+                // Lot M5b.5 (point D) : copie apres l'import (et apres le remplissage de
+                // l'assistance, qui touche aux exercices de l'app), envoyee au PC par Syncthing.
+                if (fillAssistance)
+                {
+                    text += "\n" + BackupManager.snapshotAfter(appContext, MainActivity.dataStorage, "apres_import_moteur");
+                }
                 if (fragment.isAdded())
                 {
                     message(activity, "Données du moteur", text);

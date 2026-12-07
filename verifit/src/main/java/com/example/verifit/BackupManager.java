@@ -41,7 +41,8 @@ import java.util.LinkedHashMap;
  * - restauration (Reglages), apres confirmation, qui REMPLACE toutes les donnees ;
  * - copies automatiques dans Documents/FitEngine/auto/ : une par jour a l'ouverture de
  *   l'app, et une juste avant chaque operation qui remplace ou efface des donnees
- *   (import CSV, restauration, effacement complet, import de seance). Les
+ *   (import CSV, restauration, effacement complet, import de seance), et une juste apres
+ *   chaque ecriture du moteur validee (snapshotAfter, lot M5b.5). Les
  *   KEEP_AUTO_SNAPSHOTS plus recentes sont gardees, les plus anciennes supprimees.
  *
  * Les fichiers passent par MediaStore (Android 10+), comme les exports existants : ils
@@ -67,7 +68,9 @@ public class BackupManager
     // rotation des copies automatiques, et hors du premier niveau de Documents/FitEngine
     // ou la sync Coaching cherche son export.
     public static final String UNREADABLE_SUBFOLDER = "illisible";
-    private static final int KEEP_AUTO_SNAPSHOTS = 15;
+    // 25 depuis le lot M5b.5 (15 avant) : les copies « apres_… » s'ajoutent aux copies
+    // « avant_… », et 15 copies d'environ 1,6 Mo ne couvraient plus que quelques jours.
+    private static final int KEEP_AUTO_SNAPSHOTS = 25;
 
     private static final String PREFS_NAME = "shared preferences";
     private static final String PREF_LAST_DAILY_SNAPSHOT = "last_daily_auto_backup_day";
@@ -387,6 +390,18 @@ public class BackupManager
             }
         }, AppNames.FILE_PREFIX + "-auto-backup").start();
         return true;
+    }
+
+    // Lot M5b.5, point D (07/12/2026) : copie automatique juste APRES une ecriture du moteur
+    // reussie (bilan valide, annulation de PR, import du PC). Elle part au PC par Syncthing
+    // (Documents/FitEngine/auto), ce qui permet la comparaison de la validation en double sans
+    // cable ni adb. A appeler sur le fil principal (la mise en JSON lit le carnet). Rend la phrase
+    // a ajouter au message de fin.
+    public static String snapshotAfter(Context context, DataStorage dataStorage, String reason)
+    {
+        return snapshot(context, dataStorage, reason)
+                ? "Copie automatique faite après (" + reason + ")."
+                : "Copie automatique après écriture impossible (" + reason + ").";
     }
 
     // Garde les KEEP_AUTO_SNAPSHOTS copies les plus recentes. Le nom commence par la date

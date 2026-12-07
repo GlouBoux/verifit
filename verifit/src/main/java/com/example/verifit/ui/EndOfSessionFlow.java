@@ -39,7 +39,8 @@ import java.util.Date;
  *    entre-temps : bilan recalcule et reaffiche), copie automatique avant_bilan (arret si elle
  *    est impossible), donnees du moteur relues et comparees, nouveau contenu construit et
  *    valide (EngineEndOfSession.apply), ecriture fichier par fichier (trace des PR, journal,
- *    donnees, plans) puis relecture et comparaison (EngineRepository.rewrite).
+ *    donnees, plans) puis relecture et comparaison (EngineRepository.rewrite), puis copie
+ *    automatique apres_bilan (lot M5b.5, envoyee au PC par Syncthing).
  */
 public final class EndOfSessionFlow
 {
@@ -189,6 +190,7 @@ public final class EndOfSessionFlow
             String title;
             String text;
             boolean recompute = false;
+            boolean saved = false;
             try
             {
                 EngineStorage.Loaded current = EngineRepository.get(appContext);
@@ -204,6 +206,7 @@ public final class EndOfSessionFlow
                     EngineStorage.Loaded written = EngineRepository.rewrite(appContext, next, current.state);
                     title = "Bilan validé";
                     text = summary(result, written.content);
+                    saved = true;
                 }
             }
             catch (Exception e)
@@ -216,9 +219,14 @@ public final class EndOfSessionFlow
                         + ", à restaurer par Réglages) permet de revenir en arrière.";
             }
             final String shownTitle = title;
-            final String shownText = text;
+            final String writtenText = text;
             final boolean again = recompute;
+            final boolean copyAfter = saved;
             activity.runOnUiThread(() -> {
+                // Lot M5b.5 (point D) : copie apres ecriture, meme si l'ecran a ete quitte entre-temps.
+                final String shownText = copyAfter
+                        ? writtenText + "\n" + BackupManager.snapshotAfter(appContext, ds, "apres_bilan")
+                        : writtenText;
                 dismiss(activity, progress);
                 if (activity.isFinishing())
                 {
