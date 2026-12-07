@@ -1,3 +1,5 @@
+> **Archive (07/12/2026)** : document figé au 07/09/2026, avant les Vagues 3 et 4, le reskin, la suppression du mode en ligne et le moteur embarqué. Ne plus l'utiliser pour connaître l'état du projet : voir `CLAUDE.md` à la racine du dépôt et les docs du Projet claude.ai « FitNotes_Fork ».
+
 # FitNotes\_Fork — dépôt de base et premières fonctionnalités
 
 ## Dépôt de base : MakisChristou/verifit (confirmé)

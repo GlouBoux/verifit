@@ -19,9 +19,12 @@ Comment on avance sur ce projet, session après session.
 5. **Validation** : si ça fonctionne comme prévu, Romain committe sur sa branche
    (`git add -A && git commit`) pour clore le changement dans son historique. Si ça ne
    fonctionne pas, retour à l'étape 1 avec le symptôme observé.
-6. **Suivi** : à chaque session, Claude met à jour `docs/fitnotes-fork-plan.md` (le
-   pourquoi et le détail de chaque chantier) et `docs/fitnotes-fork-todo.md` (l'état
-   coché/pas coché), à la fois dans le projet Claude et dans ce dépôt.
+6. **Suivi** (revu le 07/12/2026) : à chaque changement qui touche l'app, un écran, un
+   format, le build ou la façon de travailler, Claude met à jour dans la même session le
+   `CLAUDE.md` du dépôt, les docs concernées et le doc du lot dans le Projet claude.ai
+   (`claude/fitengine-*.md`), voir « Mise à jour automatique de la documentation » dans
+   `CLAUDE.md`. `docs/fitnotes-fork-plan.md` et `docs/fitnotes-fork-todo.md`, tenus jusqu'au
+   07/09/2026, sont archivés dans `docs/archive/`.
 
 ## Message de commit fourni par Claude
 

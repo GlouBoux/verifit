@@ -1,54 +1,38 @@
-# CLAUDE.md — verifit (FitNotes_Fork_Migration)
+# CLAUDE.md : FitEngine (dépôt `verifit`, dossier FitNotes_Fork_Migration)
 
 Contexte à lire en premier pour toute session Claude sur ce dossier.
 
-**⚠️ Mise à jour 11/09/2026** : ce fichier (ainsi que `plan.md`/`todo.md`/`decisions.md`/
-`architecture.md`) était resté figé à l'état du 07-08/09/2026 — une autre session
-Claude l'avait rédigé sans connaissance des Vagues 3 et 4 (Copy/Move/Comment Workout,
-filtres Calendrier, Statistics, Goals) ni du chantier de reskin visuel démarré le
-11/09/2026 (voir plus bas). Remis à niveau ce jour à partir du plan de migration tenu
-dans le Projet Claude "FitNotes_Fork" (fichier `fitnotes-migration-plan.md`), qui reste
-la source de référence la plus à jour et la plus détaillée pour tout ce chantier — ces
-5 fichiers locaux n'en restent qu'un résumé.
+L'app s'appelle **FitEngine** (ex-verifit). Le dépôt (`GlouBoux/verifit`), le module Gradle `verifit` et le package Java `com.example.verifit` gardent l'ancien nom.
+
+**Où trouver l'état réel du travail (revu le 07/12/2026)** : ce `CLAUDE.md` pour tout ce qu'une session doit savoir avant de toucher au code, et les docs du Projet claude.ai « FitNotes_Fork » pour le détail de chaque chantier (lots du moteur : `claude/fitengine-moteur-lot-*.md`). `fitnotes-migration-plan.md` (même Projet) est l'historique détaillé des Vagues 1 à IHM (septembre 2026).
 
 ## Ce qu'est ce projet
 
-Fork personnel (`GlouBoux/verifit`, branche active `feature/fitnotes-parity`) de **verifit**, une app Android native (Java) de suivi de musculation open-source, dont l'UI est déjà "heavily inspired by FitNotes" à la base — pas un fork du code source de FitNotes lui-même. Dépôt de base : `MakisChristou/verifit` (archivé depuis juin 2025, choisi après comparaison avec opengym/Flexify/Lotti/OpenScale/Fast N Fitness — aucun n'était aussi proche d'un journal de musculation Android natif). **Décision actée le 05/09/2026 : on reste définitivement sur ce fork perso, pas de PR vers l'amont.**
+Fork personnel (`GlouBoux/verifit`, branche active `feature/fitnotes-parity`) de **verifit**, une app Android native (Java) de suivi de musculation open-source, dont l'UI est déjà "heavily inspired by FitNotes" à la base, et non un fork du code source de FitNotes lui-même. Dépôt de base : `MakisChristou/verifit` (archivé depuis juin 2025, choisi après comparaison avec opengym/Flexify/Lotti/OpenScale/Fast N Fitness : aucun n'était aussi proche d'un journal de musculation Android natif). **Décision actée le 05/09/2026 : on reste définitivement sur ce fork perso, pas de PR vers l'amont.**
 
-**Emplacement (mis à jour 11/09/2026)** : ce dossier de clone vit maintenant sous
-`C:\Users\Brutus\Desktop\01_Projects\FitNotes_Fork\FitNotes_Fork_Migration` (Bureau de
-Romain réorganisé selon la méthode PARA). Le projet actif d'origine (`verifit/` à la
-racine, sans les 5 fichiers Claude File System) est le dossier parent
-`01_Projects\FitNotes_Fork` — ce clone de migration y est imbriqué comme sous-dossier,
-et non plus dossier frère comme avant le 11/09.
+**Emplacement** : `C:\Users\Brutus\Desktop\01_Projects\FitNotes_Fork\FitNotes_Fork_Migration` (Bureau de Romain réorganisé selon la méthode PARA le 11/09/2026), imbriqué dans le dossier projet `01_Projects\FitNotes_Fork`.
 
 ## Objectif produit
 
-Faire converger verifit vers les habitudes de suivi que Romain avait sur FitNotes (commentaire par série, historique de PR par nombre de reps précis, timer de repos fiable, etc.), plus l'intégration du générateur de séances `workout_engine.py` (projet **Coaching**, voir son propre `CLAUDE.md`) via le point d'import JSON "Import Session".
+Faire converger l'app vers les habitudes de suivi que Romain avait sur FitNotes (commentaire par série, historique de PR par nombre de reps précis, timer de repos fiable, etc.), plus l'intégration du générateur de séances `workout_engine.py` (projet **Coaching**, voir son propre `CLAUDE.md`).
 
-**Chantier en cours (11/09/2026) : reskin visuel complet pour se rapprocher de
-FitNotes** ("Vague IHM", insérée après la Vague 4 et avant la Vague 5 — voir `plan.md`).
-Inverse une précision donnée à Romain le 08/09 ("le projet vise la parité
-fonctionnelle, pas un reskin visuel") : Romain a explicitement demandé un reskin
-complet une fois la Vague 4 validée. Thème retenu : **Light** (pas de Dark — aucune
-infra de thème n'existe côté Vérifit). Pas de tiroir de navigation latéral façon
-FitNotes (Romain a choisi de garder l'architecture actuelle, un écran par exercice).
+- **Fait** : parité fonctionnelle Vagues 1 à 4 ; reskin visuel Light vers FitNotes (Vague IHM, IHM-1 à IHM-6, septembre 2026, sans tiroir de navigation latéral : un écran par exercice, choix de Romain) ; Dark mode entamé ensuite (thème `DayNight`, voir `fitnotes-migration-plan.md`) ; suppression du mode en ligne (lots B.1 et B.2, 29/09/2026).
+- **Chantier actuel** : le moteur Coaching embarqué dans l'app (Chaquopy), lots M0 à M7. Au 07/12/2026 : lot M5b.5 (bilan validé après la review). Détail et statut : docs `claude/fitengine-moteur-lot-*.md` du Projet, et la section « Moteur dans l'app » plus bas.
 
 ## Stack
 
 - Java, Android natif, GPL-3.0, minSdk 24 / target 31 (minSdk relevé de 16 à 24 au lot M0.4, 15/11/2026, pour Chaquopy), Gradle 7.4.2 (AGP), module principal `verifit`.
-- Bibliothèques : MPAndroidChart (graphiques), Sardine (WebDAV), Gson (JSON).
-- Backend en ligne optionnel `verifit_rs` (API Rust, sync multi-appareils) — feature abandonnée officiellement par Romain, retrait en cours (voir todo.md). **Statut non suivi par cette session (11/09/2026)** — dernière info connue : voir `architecture.md`, à vérifier avec Romain si le retrait a avancé depuis le 05/09.
+- Bibliothèques : MPAndroidChart (graphiques), Gson (JSON), Chaquopy (Python embarqué, exécute le dossier `moteur/` du dépôt Coaching).
+- Plus de mode en ligne : le backend `verifit_rs` (lot B.1) puis WebDAV et Sardine (lot B.2) ont été retirés du code le 29/09/2026. `VerifitApplication` purge seulement les anciennes préférences qu'ils avaient laissées.
 
 ## Documents de référence existants (ne pas dupliquer)
 
-- **`fitnotes-migration-plan.md`** (Projet Claude "FitNotes_Fork", pas dans ce dépôt) — **la référence la plus à jour** pour tout le chantier Vagues 1 à IHM en cours : détail complet de chaque feature, fichiers touchés, décisions produit, statut de rebuild/test.
-- `docs/fitnotes-fork-plan.md` — journal détaillé de chaque fonctionnalité (le pourquoi, l'implémentation, le statut). **Non mis à jour depuis le 08/09/2026** au moment de cette note.
-- `docs/fitnotes-fork-todo.md` — suivi coché/pas coché au jour le jour. **Idem, non mis à jour depuis le 08/09/2026.**
-- `docs/fitnotes-fork-workflow.md` — **comment on travaille ensemble sur ce projet** (voir ci-dessous, résumé) — toujours valable.
-- `docs/session-import-format.md` — format d'échange avec le générateur de séances Coaching.
+- Projet claude.ai « FitNotes_Fork » : `claude/fitengine-moteur-lot-*.md` (chantier actuel), `claude/fitengine-cycle-de-vie-entrainement.md` (process d'une séance de bout en bout), `fitnotes-migration-plan.md` (historique Vagues 1 à IHM).
+- `docs/fitnotes-fork-workflow.md` : **comment on travaille ensemble sur ce projet** (résumé ci-dessous), toujours valable.
+- `docs/session-import-format.md` : format d'échange avec le générateur de séances Coaching.
+- `docs/archive/` : `fitnotes-fork-plan.md` et `fitnotes-fork-todo.md`, figés au 07/09/2026 (archivés le 07/12/2026), à ne plus utiliser pour connaître l'état du projet.
 
-`plan.md`, `todo.md`, `architecture.md`, `decisions.md` de ce dossier consolident ces documents pour une vue d'ensemble rapide — les docs ci-dessus restent la référence détaillée. **En pratique au 11/09/2026, c'est `fitnotes-migration-plan.md` (Projet Claude) qui est le plus à jour ; les fichiers `docs/fitnotes-fork-*.md` de ce dépôt accusent un retard d'au moins 2 vagues (3 et 4) plus tout le chantier IHM.**
+`plan.md`, `todo.md`, `architecture.md`, `decisions.md` à la racine sont des résumés de vue d'ensemble **figés au 11/09/2026** : ils ne décrivent ni la suppression du mode en ligne ni le moteur embarqué.
 
 ## Workflow à respecter (résumé de docs/fitnotes-fork-workflow.md)
 
@@ -58,7 +42,22 @@ FitNotes (Romain a choisi de garder l'architecture actuelle, un écran par exerc
 4. Si validé, Romain committe — **Claude fournit toujours le message de commit prêt à copier-coller** (Romain trouve leur rédaction pénible).
 5. Claude ne push jamais vers GitHub, ne fait jamais de changement large et difficile à vérifier sans build en un seul coup.
 6. **Point de vigilance** : plusieurs dépôts ouverts en parallèle (verifit + Coaching) → toujours vérifier sur quel dépôt on committe avant de coller un message préparé (incident déjà survenu le 05/09/2026, rattrapé par `git commit --amend`).
-7. **Point de vigilance (ajouté 11/09/2026)** : plusieurs sessions Claude peuvent travailler sur ce même dossier à des moments différents — toujours relire `fitnotes-migration-plan.md` (Projet Claude) en premier pour l'état réel avant de se fier à ces 5 fichiers locaux, et mettre à jour les DEUX à chaque changement significatif si possible.
+7. **Point de vigilance** : plusieurs sessions Claude peuvent travailler sur ce même dossier à des moments différents. Toujours relire ce `CLAUDE.md` et le doc du lot en cours (Projet claude.ai) avant de se fier à un autre fichier, et les tenir à jour tous les deux (voir « Mise à jour automatique de la documentation »).
+
+## Mise à jour automatique de la documentation (obligatoire, demande de Romain du 07/12/2026)
+
+Toute session qui change le comportement de l'app, un écran, un format, le build ou la façon de travailler met à jour la documentation concernée **dans la même session, sans attendre qu'on le lui demande**. Un lot n'est pas terminé tant que la doc qui le décrit est fausse.
+
+- **Ce qui déclenche une mise à jour** : une fonctionnalité ou un écran ajouté, retiré ou modifié, un parcours utilisateur qui change (par exemple quand et où le bilan s'ouvre), un format d'échange avec le PC (export, import de séance, données du moteur, fixtures JUnit), le build (JDK, variantes, indicateurs `BuildConfig`), le workflow de test ou de validation (🧪 TEST puis 🟢 TOUS LES JOURS), un nom de dossier ou d'app. Pas pour une correction interne sans effet visible.
+- **Où écrire** :
+  - ce `CLAUDE.md` : tout ce qu'une session suivante doit savoir avant de toucher au code (section du lot concerné, Build, Limite connue) ;
+  - `docs/session-import-format.md` si le format d'import change (et `docs/SYNC_FITNOTES_APP.md` côté Coaching) ;
+  - `README.md` et `README.en.md` si une fonctionnalité visible par l'utilisateur change ;
+  - `plan.md`, `todo.md`, `decisions.md`, `architecture.md` pour la vue d'ensemble ;
+  - le doc du lot dans le Projet claude.ai « FitNotes_Fork » (`claude/fitengine-moteur-lot-*.md`, `claude/fitengine-cycle-de-vie-entrainement.md`...) : statut, décisions, écart avec ce qui était prévu.
+- **Documents qui décrivent le process** (cycle de vie de l'entraînement, workflow, artefacts du Projet claude.ai, skills) : si le changement modifie le process qu'ils décrivent, les mettre à jour aussi (pour une skill : proposer la modification à Romain).
+- **Doc devenue fausse ou périmée** : la corriger ou la marquer clairement comme archive, jamais la laisser contredire le code (les notes « non mis à jour depuis le… » ne suffisent pas).
+- **En fin de réponse**, lister les docs mises à jour (ou écrire « aucune doc à mettre à jour » et pourquoi) ; elles entrent dans le message de commit proposé.
 
 ## Dossiers à connecter à une session Claude (15/10/2026)
 
