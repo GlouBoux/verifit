@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
 
+import com.example.verifit.BackupManager;
 import com.example.verifit.DataStorage;
 import com.example.verifit.R;
 import com.example.verifit.WorkoutReportGenerator;
@@ -324,6 +325,64 @@ public final class DayActions
         {
             alertDialog.dismiss();
             deleteSelectedExercises(activity, date, selectedNames, mode, onChanged);
+        });
+
+        alertDialog.show();
+    }
+
+    // "Delete Workout" (retour Romain 09/12/2026) : supprime la seance ENTIERE du jour en un
+    // geste, apres confirmation (nombre d'exercices et de series affiche). Copie
+    // automatique AVANT (BackupManager, raison "avant_suppression_seance") : si elle
+    // echoue, rien n'est supprime. Le fichier d'export Coaching n'est pas refait pour ce
+    // seul motif (regle du re-export, CoachingReexportTracker) : il le sera au prochain
+    // export. Le registre des plans importes garde la trace de l'import (un re-import
+    // passera par "Reimporter quand meme").
+    public static void confirmDeleteWorkout(AppCompatActivity activity, String date, Runnable onChanged)
+    {
+        int dayPosition = data().getDayPosition(date);
+        if (dayPosition < 0 || data().getWorkoutDays().get(dayPosition).getSets().isEmpty())
+        {
+            Toast.makeText(activity, "Aucune s\u00e9ance ce jour-l\u00e0", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        WorkoutDay day = data().getWorkoutDays().get(dayPosition);
+        java.util.Set<String> exercises = new java.util.LinkedHashSet<String>();
+        for (com.example.verifit.model.WorkoutSet set : day.getSets())
+        {
+            exercises.add(set.getExerciseName());
+        }
+
+        View view = LayoutInflater.from(activity).inflate(R.layout.delete_set_dialog, null);
+        AlertDialog alertDialog = new AlertDialog.Builder(activity).setView(view).create();
+
+        TextView title = view.findViewById(R.id.tv_date);
+        title.setText("Supprimer toute la s\u00e9ance du " + date + " ?\n"
+                + exercises.size() + " exercice(s), " + day.getSets().size() + " s\u00e9rie(s).\n"
+                + "Une copie automatique est faite avant.");
+
+        Button btYes = view.findViewById(R.id.bt_yes3);
+        Button btNo = view.findViewById(R.id.bt_no3);
+
+        btNo.setOnClickListener(v -> alertDialog.dismiss());
+        btYes.setOnClickListener(v ->
+        {
+            alertDialog.dismiss();
+            if (!BackupManager.snapshot(activity, data(), "avant_suppression_seance"))
+            {
+                Toast.makeText(activity, "Copie automatique impossible : rien n'a \u00e9t\u00e9 supprim\u00e9",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            WorkoutDay removed = data().removeWorkoutDay(date);
+            if (removed == null)
+            {
+                return;
+            }
+            data().saveWorkoutData(activity.getApplicationContext());
+            data().saveKnownExerciseData(activity.getApplicationContext());
+            onChanged.run();
+            Toast.makeText(activity, "S\u00e9ance supprim\u00e9e (" + removed.getSets().size() + " s\u00e9ries)",
+                    Toast.LENGTH_SHORT).show();
         });
 
         alertDialog.show();

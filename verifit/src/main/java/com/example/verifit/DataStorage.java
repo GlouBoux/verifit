@@ -1647,6 +1647,22 @@ public class DataStorage {
         return gson.toJson(export);
     }
 
+    // "Delete Workout" (retour Romain 09/12/2026 : "c'est long et chiant de supprimer plein
+    // de lignes a la main") : retire le jour ENTIER (toutes ses series, son commentaire de
+    // seance, son chrono, ses supersets). Renvoie le jour retire, ou null s'il n'existe
+    // pas. Ne sauvegarde rien : l'appelant (DayActions.confirmDeleteWorkout) fait la copie
+    // automatique AVANT, puis sauvegarde. Les exercices connus et l'historique des autres
+    // jours ne bougent pas.
+    public WorkoutDay removeWorkoutDay(String date)
+    {
+        int dayPosition = getDayPosition(date);
+        if (dayPosition < 0)
+        {
+            return null;
+        }
+        return workoutDays.remove(dayPosition);
+    }
+
     // Reglages > "Clear Data" : efface toutes les seances (les exercices connus, leurs
     // notes et les objectifs sont gardes, comme avant). Lot B (29/09/2026) : remplace
     // clearDataStructures(), qui n'avait plus d'appelant, et ajoute la copie automatique

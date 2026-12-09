@@ -92,6 +92,14 @@
         app:showAsAction="never">
     </item>
 
+    <!-- Retour Romain 09/12/2026 : supprimer la seance entiere du jour en un geste, voir
+         DayActions.confirmDeleteWorkout(). -->
+    <item
+        android:id="@+id/delete_workout"
+        android:title="Delete Workout"
+        app:showAsAction="never">
+    </item>
+
 <!--    <item-->
 <!--        android:id="@+id/account"-->
 <!--        android:icon="@drawable/ic_account_circle_24px"-->

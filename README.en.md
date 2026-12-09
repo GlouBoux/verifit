@@ -97,7 +97,7 @@ Base: [MakisChristou/verifit](https://github.com/MakisChristou/verifit), a nativ
 - **Planned and performed side by side**: each imported set keeps its plan comment (read only) separate from the personal note.
 - **Export for the engine**: a versioned JSON export (`schemaVersion`), synced to the PC.
 - **Actual rest taken** between two sets, computed from timestamps.
-- Record history per rep count, record badge, comments per set and per session, calendar with filters, supersets, rest timer that stays reliable with the phone locked, session timer, goals, statistics per period, chart per exercise, full JSON backup.
+- Record history per rep count, record badge, comments per set and per session, calendar with filters, supersets, rest timer that stays reliable with the phone locked and starts by itself when a working set is ticked, session timer, one-tap deletion of a whole session, goals, statistics per period, chart per exercise, full JSON backup.
 - **Removed**: the original app's online backend and WebDAV sync, useless for offline use.
 
 ## Architecture choices

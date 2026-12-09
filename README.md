@@ -97,7 +97,7 @@ Base : [MakisChristou/verifit](https://github.com/MakisChristou/verifit), une ap
 - **Prévu et réalisé côte à côte** : chaque série importée garde son commentaire de plan (lecture seule) séparé de la note personnelle.
 - **Export pour le moteur** : un export JSON versionné (`schemaVersion`), synchronisé vers le PC.
 - **Repos réellement pris** entre deux séries, calculé à partir des horodatages.
-- Historique des records par nombre de reps, badge de record, commentaires par série et par séance, calendrier avec filtres, supersets, minuteur de repos fiable téléphone verrouillé, chrono de séance, objectifs, statistiques par période, graphique par exercice, sauvegarde JSON complète.
+- Historique des records par nombre de reps, badge de record, commentaires par série et par séance, calendrier avec filtres, supersets, minuteur de repos fiable téléphone verrouillé et lancé tout seul quand on coche une série de travail, chrono de séance, suppression d'une séance entière en un geste, objectifs, statistiques par période, graphique par exercice, sauvegarde JSON complète.
 - **Retraits** : le backend en ligne et la synchronisation WebDAV de l'app d'origine, inutiles pour un usage hors ligne.
 
 ## Choix d'architecture

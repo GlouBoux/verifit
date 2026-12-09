@@ -66,4 +66,10 @@
         app:showAsAction="never">
     </item>
 
+    <item
+        android:id="@+id/delete_workout"
+        android:title="Delete Workout"
+        app:showAsAction="never">
+    </item>
+
 </menu>

@@ -284,6 +284,11 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
             }
         });
 
+        // Le carrousel vient d'etre remis sur un jour sans defilement (setCurrentItem avant
+        // l'inscription du rappel ci-dessus) : resynchroniser dateSelected sur ce jour
+        // (correctif du 09/12/2026, voir displayedDate()).
+        dateSelected = displayedDate();
+
         ProgressBar progressBar = findViewById(R.id.progress_bar);
         progressBar.setVisibility(View.GONE);
     }
@@ -558,6 +563,26 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         scrollToDate(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
     }
 
+    // Jour reellement affiche par le carrousel de l'onglet Workout. Correctif du 09/12/2026
+    // (premier essai de "Delete Workout" : la seance du 08/12 supprimee alors que l'onglet
+    // affichait le 09/12) : dateSelected est un static que d'autres ecrans modifient aussi
+    // (Diary, ouverture d'un exercice d'un autre jour...) ; au retour sur l'onglet, sans
+    // defilement, aucun rappel du carrousel ne le remettait sur le jour affiche, et les
+    // actions du menu (Copy, Move, Comment, Share, Delete...) visaient alors un autre jour.
+    private String displayedDate()
+    {
+        if (viewPager2 != null && viewPager2.getAdapter() != null)
+        {
+            int position = viewPager2.getCurrentItem();
+            ArrayList<WorkoutDay> days = dataStorage.getInfiniteWorkoutDays();
+            if (position >= 0 && position < days.size())
+            {
+                return days.get(position).getDate();
+            }
+        }
+        return dateSelected;
+    }
+
     // Amene l'onglet Workout sur le jour demande (« yyyy-MM-dd »), sans animation. Faux si
     // ce jour n'est pas dans le carrousel (hors de sa plage de dates).
     private boolean scrollToDate(String date)
@@ -591,6 +616,10 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item)
     {
+        // Toutes les actions du menu portent sur le jour AFFICHE (correctif du 09/12/2026,
+        // voir displayedDate()).
+        dateSelected = displayedDate();
+
         if(item.getItemId() == R.id.home)
         {
             // This used to just snap the ViewPager back to today. Now it opens a
@@ -644,6 +673,10 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         {
             new CalendarPickerDialog(this, dataStorage, dateSelected,
                     dateKey -> DayActions.promptCopyOrMoveExercises(this, dateKey, dateSelected, true, this::initViewPager)).show();
+        }
+        else if(item.getItemId() == R.id.delete_workout)
+        {
+            DayActions.confirmDeleteWorkout(this, dateSelected, this::initViewPager);
         }
         return super.onOptionsItemSelected(item);
     }

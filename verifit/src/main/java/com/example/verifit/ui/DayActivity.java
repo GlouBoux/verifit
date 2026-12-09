@@ -382,6 +382,11 @@ public class DayActivity extends AppCompatActivity {
                     dateKey -> DayActions.promptCopyOrMoveExercises(this, dateKey, date_clicked, true, this::initActivity)).show();
             return true;
         }
+        else if(item.getItemId() == R.id.delete_workout)
+        {
+            DayActions.confirmDeleteWorkout(this, date_clicked, this::initActivity);
+            return true;
+        }
         return super.onOptionsItemSelected(item);
     }
 
