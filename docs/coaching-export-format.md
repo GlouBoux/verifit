@@ -57,7 +57,7 @@ Code : `CoachingExport` (racine), `CoachingExportDay` (jour), `CoachingExportSet
 
 Le seul repos fiable est `restExactSeconds` = Start de cette série moins coche de la dernière série cochée du jour. Présent seulement si Start a été pressé, si ce début est exploitable (au plus 10 min avant la coche, `SetRest.MAX_SET_SECONDS`) et jamais pour la 1re série d'un exercice. `setSeconds` = coche moins Start, mêmes conditions sauf la 1re série.
 
-L'estimation affichée dans l'app (« repos ~7:30 », écart moins reps × 4 s) n'est pas exportée.
+L'estimation affichée dans l'app (« repos ~7:30 », écart moins reps × 4 s) n'est pas exportée. Depuis le 09/12/2026, l'app affiche « pause » au lieu de « repos » quand le repos dépasse 2 fois la durée du minuteur (`SetRest.PAUSE_FACTOR`) ; ce classement n'est pas exporté non plus (le PC peut le refaire à partir des heures).
 
 ### Horodatages (`completedAt`, `startedAt`, `sessionStartedAt`)
 

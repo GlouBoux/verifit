@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.verifit.AssistDisplay;
 import com.example.verifit.HoldExercises;
 import com.example.verifit.R;
+import com.example.verifit.RestTimerDuration;
 import com.example.verifit.SetCommentSheet;
 import com.example.verifit.SetDialogs;
 import com.example.verifit.model.SetRest;
@@ -112,7 +113,8 @@ public class WorkoutSetAdapter extends RecyclerView.Adapter<WorkoutSetAdapter.My
         // valable aussi pour tout l'historique, sans rien modifier.
         holder.tv_set_rest.setText(AssistDisplay.joinWithRest(
                 AssistDisplay.shortLabel(assistConfig, Workout_Sets.get(position).getWeight()),
-                SetRest.labelAt(Workout_Sets, position, daySets, HoldExercises.names(ct))));
+                SetRest.labelAt(Workout_Sets, position, daySets, HoldExercises.names(ct),
+                        RestTimerDuration.seconds(ct))));
 
         // Small indicator so a set with a comment is visible at a glance, without
         // having to open it - useful for reviewing imported data too. Deux etats

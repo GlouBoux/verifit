@@ -18,6 +18,8 @@ import com.example.verifit.AssistDisplay;
 import com.example.verifit.HoldExercises;
 import com.example.verifit.R;
 import com.example.verifit.SetCommentSheet;
+import com.example.verifit.RestTimerAutoStart;
+import com.example.verifit.RestTimerDuration;
 import com.example.verifit.SessionTimerTicker;
 import com.example.verifit.SetDialogs;
 import com.example.verifit.model.SetRest;
@@ -97,6 +99,15 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
         }
 
         MainActivity.dataStorage.saveWorkoutData(context);
+
+        // Minuteur de repos : part a la coche d'une serie de TRAVAIL du jour (decision de
+        // Romain du 09/12/2026, voir RestTimerAutoStart). Le minuteur vit dans l'ecran
+        // d'exercice, seul ecran ou l'on coche (case de la ligne et bouton Stop de SetRunBar).
+        if (context instanceof AddExerciseActivity
+                && RestTimerAutoStart.shouldStartOnCheck(set, completed, WorkoutDay.dateKey(nowMillis)))
+        {
+            ((AddExerciseActivity) context).autoStartRestTimerIfEnabled();
+        }
     }
 
     public interface OnSelectionChangedListener {
@@ -250,7 +261,8 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
                 MainActivity.dataStorage.getKnownExercises(), boundSet.getExerciseName());
         holder.tv_set_rest.setText(AssistDisplay.joinWithRest(
                 AssistDisplay.shortLabel(assistConfig, boundSet.getWeight()),
-                SetRest.labelAt(Workout_Sets, position, selectedDaySets(), HoldExercises.names(ct))));
+                SetRest.labelAt(Workout_Sets, position, selectedDaySets(), HoldExercises.names(ct),
+                        RestTimerDuration.seconds(ct))));
 
         holder.checkbox.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
         holder.checkbox.setChecked(selectedPositions.contains(position));

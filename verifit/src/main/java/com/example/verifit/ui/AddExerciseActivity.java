@@ -39,6 +39,7 @@ import android.widget.Toast;
 
 import com.example.verifit.AssistDisplay;
 import com.example.verifit.KeyboardHider;
+import com.example.verifit.RestTimerAutoStart;
 import com.example.verifit.RestTimerBarTicker;
 import com.example.verifit.RestTimerReceiver;
 import com.example.verifit.SnackBarWithMessage;
@@ -141,20 +142,10 @@ public class AddExerciseActivity extends AppCompatActivity {
     // cancelEditSet() (statiques) la rafraichissent sans attendre le prochain tick.
     private static SetRunBar setRunBar;
 
-    // Cle SharedPreferences du reglage "Auto Start" du minuteur de REPOS (07/09/2026) -
-    // demande initiale de Romain dans fitnotes-fork-todo.md ("Nouvelles demandes",
-    // 06/09/2026) : "ajouter start timer quand on valide la premiere serie". Feature
-    // FitNotes confirmee dans fitnotes-features-workout-tools.md : demarre a CHAQUE
-    // nouvelle serie (pas seulement la premiere), tant qu'on reste sur l'exercice. Pas
-    // de reglage "Auto Stop" associe : FitNotes lui-meme n'en propose pas (meme
-    // ambiguite que pour l'"Auto Start" du chrono de seance sur ce que "derniere serie"
-    // signifierait). Cle distincte de celle du chrono de SEANCE (SessionTimerTicker) et de
-    // RestTimerReceiver.VOLUME_PREF_KEY/DURATION_PREF_KEY (reglages du bip), memes
-    // SharedPreferences. Desactive par defaut : contrairement au chrono de seance
-    // (une seule fois par seance, sans gene si oublie), demarrer le minuteur de repos
-    // à CHAQUE serie sans y avoir consenti serait plus intrusif - à activer
-    // explicitement dans la boite de dialogue "Timer".
-    private static final String REST_TIMER_AUTO_START_PREF_KEY = "rest_timer_auto_start";
+    // Reglage "Auto Start" du minuteur de REPOS (07/09/2026, demande initiale : "ajouter
+    // start timer quand on valide la premiere serie"). Depuis le 09/12/2026 (decision de
+    // Romain) : actif par defaut et declenche par la COCHE d'une serie de travail du jour,
+    // plus par Save. Cle, defaut et regle : RestTimerAutoStart.
 
     // Multi-select delete (retour Romain 05/09/2026) : sélectionner plusieurs séries et
     // les supprimer en un coup, au lieu d'un "Clear" fastidieux série par série.
@@ -521,7 +512,8 @@ public class AddExerciseActivity extends AppCompatActivity {
             updateTodaysExercises();
             sessionTimer.refresh();
             refreshNavPanel();
-            autoStartRestTimerIfEnabled();
+            // Le minuteur de repos ne part plus au Save (09/12/2026) : une serie ajoutee
+            // n'est pas encore faite. Il part a la coche, voir RestTimerAutoStart.
 
             if (advanceToNextSupersetExerciseIfApplicable())
             {
@@ -815,33 +807,30 @@ public class AddExerciseActivity extends AppCompatActivity {
                         "Exercise Duplicated", "Open", () -> reopenOnExercise(duplicated.getName())));
     }
 
-    // "Auto Start" du minuteur de REPOS (07/09/2026) - voir REST_TIMER_AUTO_START_PREF_KEY
-    // ci-dessus pour le detail. Desactive par defaut.
+    // "Auto Start" du minuteur de REPOS (07/09/2026) : depuis le 09/12/2026, actif par
+    // defaut et declenche par la coche d'une serie de travail, voir RestTimerAutoStart.
     public boolean isRestTimerAutoStartEnabled()
     {
-        SharedPreferences sharedPreferences = getSharedPreferences("shared preferences", MODE_PRIVATE);
-        return sharedPreferences.getBoolean(REST_TIMER_AUTO_START_PREF_KEY, false);
+        return RestTimerAutoStart.isEnabled(this);
     }
 
     public void setRestTimerAutoStartEnabled(boolean enabled)
     {
-        SharedPreferences sharedPreferences = getSharedPreferences("shared preferences", MODE_PRIVATE);
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putBoolean(REST_TIMER_AUTO_START_PREF_KEY, enabled);
-        editor.apply();
+        RestTimerAutoStart.setEnabled(this, enabled);
     }
 
-    // Appelee a chaque nouvelle serie loggee (voir updateViewAndShowMessage(), seul
-    // appelant des deux methodes addSet*WorkoutDay ci-dessus) - demarre le minuteur de
+    // Appelee a la coche d'une serie de travail du jour (depuis le 09/12/2026, voir
+    // RestTimerAutoStart et AddExerciseWorkoutSetAdapter.markCompleted() ; avant, a chaque
+    // serie ajoutee par Save) - demarre le minuteur de
     // repos avec la duree configuree si le reglage "Auto Start" est active, meme si un
     // repos etait deja en cours (une nouvelle serie signifie un nouveau repos qui
-    // commence, cf. commentaire de REST_TIMER_AUTO_START_PREF_KEY). Reutilise
+    // commence, voir RestTimerAutoStart). Reutilise
     // loadTimerDurationFromPrefs()/resetTimer()/startTimer() : fonctionnent deja sans
     // que la boite de dialogue "Timer" ait ete ouverte cette session (meme mecanique
     // que la barre de chrono de seance persistante), donc le minuteur se declenche en
     // arriere-plan (notification + bip a la fin, via RestTimerReceiver) sans avoir a
     // ouvrir ce dialogue.
-    private void autoStartRestTimerIfEnabled()
+    public void autoStartRestTimerIfEnabled()
     {
         if (!isRestTimerAutoStartEnabled())
         {

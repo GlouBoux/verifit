@@ -302,13 +302,23 @@ public final class SetRest
     public static String labelAt(List<WorkoutSet> exerciseSets, int position, List<WorkoutSet> daySets,
                                  Set<String> holdExercises)
     {
+        return labelAt(exerciseSets, position, daySets, holdExercises, 0);
+    }
+
+    // Avec la duree reglee du minuteur de repos (secondes, 0 = inconnue) : un repos de plus
+    // de PAUSE_FACTOR fois cette duree s'affiche "pause 10:00" / "pause ~10:00" au lieu de
+    // "repos" (decision de Romain du 09/12/2026 : l'ecart entre deux coches contient alors
+    // surtout des temps morts, pas du repos).
+    public static String labelAt(List<WorkoutSet> exerciseSets, int position, List<WorkoutSet> daySets,
+                                 Set<String> holdExercises, long restTimerSeconds)
+    {
         if (exerciseSets == null || position < 0 || position >= exerciseSets.size())
         {
             return "";
         }
         WorkoutSet set = exerciseSets.get(position);
         boolean inProgress = !set.isCompleted() && hasUsableStart(set);
-        String rest = position == 0 ? "" : restLabel(restInDay(daySets, set, holdExercises));
+        String rest = position == 0 ? "" : restLabel(restInDay(daySets, set, holdExercises), restTimerSeconds);
         if (inProgress)
         {
             return rest.isEmpty() ? IN_PROGRESS : rest + " " + IN_PROGRESS;
@@ -335,11 +345,29 @@ public final class SetRest
     // "repos 7:30" ou "repos ~7:30", chaine vide si inconnu.
     public static String restLabel(Rest rest)
     {
+        return restLabel(rest, 0);
+    }
+
+    // Au-dela de PAUSE_FACTOR fois la duree du minuteur de repos, l'ecart est une pause
+    // (discussion, telephone, machine prise...), pas un repos (09/12/2026).
+    public static final long PAUSE_FACTOR = 2;
+
+    // Vrai si ce repos depasse PAUSE_FACTOR fois la duree du minuteur (0 = inconnue : jamais).
+    public static boolean isPause(Rest rest, long restTimerSeconds)
+    {
+        return rest != null && restTimerSeconds > 0 && rest.seconds > PAUSE_FACTOR * restTimerSeconds;
+    }
+
+    // "repos 7:30", "repos ~7:30", ou "pause 10:00" / "pause ~10:00" (voir isPause) ;
+    // chaine vide si inconnu.
+    public static String restLabel(Rest rest, long restTimerSeconds)
+    {
         if (rest == null)
         {
             return "";
         }
-        return "repos " + (rest.estimated ? "~" : "") + formatRest(rest.seconds);
+        String word = isPause(rest, restTimerSeconds) ? "pause " : "repos ";
+        return word + (rest.estimated ? "~" : "") + formatRest(rest.seconds);
     }
 
     // "2:15" (minutes:secondes). Jamais appele avec une valeur negative.
