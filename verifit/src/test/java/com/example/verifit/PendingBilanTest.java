@@ -47,4 +47,15 @@ public class PendingBilanTest
     {
         assertEquals("", PendingBilan.label(Collections.<String>emptyList()));
     }
+
+    // Retour Romain 10/12/2026 : une marque sur un jour vide ne compte plus.
+    @Test
+    public void markedDaysWithoutSetsAreDropped()
+    {
+        assertEquals(Arrays.asList("2026-12-04", "2026-12-08"),
+                PendingBilan.keepDaysWithSets(Arrays.asList("2026-12-09", "2026-12-08", "2026-12-04"),
+                        new java.util.HashSet<String>(Arrays.asList("2026-12-04", "2026-12-08", "2026-12-10"))));
+        assertEquals(Collections.<String>emptyList(),
+                PendingBilan.keepDaysWithSets(Collections.singletonList("2026-12-09"), new java.util.HashSet<String>()));
+    }
 }

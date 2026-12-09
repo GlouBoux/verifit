@@ -16,6 +16,7 @@ import androidx.appcompat.view.ActionMode;
 
 import com.example.verifit.BackupManager;
 import com.example.verifit.DataStorage;
+import com.example.verifit.PendingBilan;
 import com.example.verifit.R;
 import com.example.verifit.WorkoutReportGenerator;
 import com.example.verifit.model.SupersetColours;
@@ -378,6 +379,8 @@ public final class DayActions
             {
                 return;
             }
+            // Retour Romain 10/12/2026 : plus de seance ce jour-la, donc plus de bilan a valider.
+            PendingBilan.unmark(activity, date);
             data().saveWorkoutData(activity.getApplicationContext());
             data().saveKnownExerciseData(activity.getApplicationContext());
             onChanged.run();
@@ -400,6 +403,11 @@ public final class DayActions
 
         data().saveWorkoutData(activity.getApplicationContext());
         data().saveKnownExerciseData(activity.getApplicationContext());
+        int dayPosition = data().getDayPosition(date);
+        if (dayPosition < 0 || data().getWorkoutDays().get(dayPosition).getSets().isEmpty())
+        {
+            PendingBilan.unmark(activity, date);
+        }
         onChanged.run();
 
         Toast.makeText(activity, exerciseNames.size() + " exercise(s) deleted", Toast.LENGTH_SHORT).show();

@@ -162,6 +162,38 @@ public final class PendingPlans
         return new Selection<H>(result, recognised - result.size(), ignored);
     }
 
+    // Retour Romain 10/12/2026 : depuis que les seances se generent dans l'app, le PC ne fait
+    // plus le menage dans ce dossier, et la fenetre proposait des plans deja faits. Un plan est
+    // « deja fait » s'il a deja ete importe (registre ImportedPlans), ou si le carnet a deja,
+    // a la date de la seance du plan, un jour dont le commentaire porte son libelle
+    // (« Cycle B - Force », une ligne du commentaire, comme l'ecrit l'import) : cas d'une seance
+    // generee dans l'app a partir du meme cycle. commentsByDate : date AAAA-MM-JJ -> commentaire.
+    public static boolean alreadyDone(boolean imported, String label, String sessionDate,
+                                      Map<String, String> commentsByDate)
+    {
+        if (imported)
+        {
+            return true;
+        }
+        if (label == null || label.trim().isEmpty() || sessionDate == null || commentsByDate == null)
+        {
+            return false;
+        }
+        String comment = commentsByDate.get(sessionDate);
+        if (comment == null)
+        {
+            return false;
+        }
+        for (String line : comment.split("\\r?\\n"))
+        {
+            if (line.trim().equals(label.trim()))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Horodatage du nom (format a largeur fixe : l'ordre alphabetique est l'ordre
     // chronologique), puis date de modification, puis nom (resultat stable).
     static boolean isNewer(Plan<?> a, Plan<?> b)

@@ -92,15 +92,27 @@ public class ViewPagerWorkoutDayAdapter extends RecyclerView.Adapter<ViewPagerWo
         if (workoutComment.trim().isEmpty())
         {
             holder.tv_workout_comment.setVisibility(View.GONE);
+            holder.tv_workout_comment.setOnClickListener(null);
         }
         else
         {
             holder.tv_workout_comment.setVisibility(View.VISIBLE);
             holder.tv_workout_comment.setText(workoutComment);
+            // Retour Romain 10/12/2026 : le commentaire est limite a 3 lignes (item_view_pager.xml)
+            // pour ne plus cacher les exercices ; un appui montre le texte complet, qui defile.
+            final String fullComment = workoutComment;
+            holder.tv_workout_comment.setOnClickListener(v ->
+                    new android.app.AlertDialog.Builder(v.getContext())
+                            .setTitle("Commentaire de la séance")
+                            .setMessage(fullComment)
+                            .setPositiveButton("Fermer", null)
+                            .show());
         }
 
         // Lot M5b.5 : bandeau « Bilan a valider » (chrono arrete, bilan pas encore valide).
-        if (EndOfSessionFlow.enabled() && PendingBilan.isPending(ct, Date_Str1))
+        // Retour Romain 10/12/2026 : pas de bandeau sur un jour vide (seance supprimee ou videe).
+        boolean dayHasSets = currentWorkoutDay != null && !currentWorkoutDay.getSets().isEmpty();
+        if (EndOfSessionFlow.enabled() && dayHasSets && PendingBilan.isPending(ct, Date_Str1))
         {
             holder.tv_bilan_pending.setVisibility(View.VISIBLE);
             holder.tv_bilan_pending.setOnClickListener(v -> {

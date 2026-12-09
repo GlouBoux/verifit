@@ -123,9 +123,14 @@
                  commentaire par serie deja existant). GONE si aucun commentaire - voir
                  ViewPagerWorkoutDayAdapter.onBindViewHolder(). En ConstraintLayout, une
                  vue GONE dans une chaine ne laisse aucun espace vide : recyclerView_Main
-                 remonte automatiquement contre blue_line quand ce champ est masque. -->
+                 remonte automatiquement contre blue_line quand ce champ est masque.
+                 Retour Romain 10/12/2026 : un long commentaire prenait tout l'ecran et
+                 empechait d'atteindre les exercices. Limite a 3 lignes ; un appui ouvre le
+                 texte complet (ViewPagerWorkoutDayAdapter). -->
             <TextView
                 android:id="@+id/tv_workout_comment"
+                android:maxLines="3"
+                android:ellipsize="end"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"

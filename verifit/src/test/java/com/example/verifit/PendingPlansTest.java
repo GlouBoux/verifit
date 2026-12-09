@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -149,5 +150,56 @@ public class PendingPlansTest
         List<PendingPlans.FileEntry<String>> entries = list(file("Seance_Force_CycleA_2026-10-15_19-39-29.json", 1L));
         entries.add(null);
         assertEquals(1, PendingPlans.select(entries).latestPerType.size());
+    }
+
+    // ---------------------------------------------------------------- plans deja faits (10/12/2026)
+
+    private static java.util.Map<String, String> comments(String... dateThenComment)
+    {
+        java.util.Map<String, String> m = new java.util.HashMap<String, String>();
+        for (int i = 0; i < dateThenComment.length; i += 2)
+        {
+            m.put(dateThenComment[i], dateThenComment[i + 1]);
+        }
+        return m;
+    }
+
+    @Test
+    public void dejaImporte_estDejaFait()
+    {
+        assertTrue(PendingPlans.alreadyDone(true, "Cycle A - Volume", "2026-12-08", comments()));
+    }
+
+    @Test
+    public void seanceDuMemeLibelleALaDateDuPlan_estDejaFaite()
+    {
+        // Cas reel du 10/12/2026 : Cycle B - Force du 04/12 genere sur le PC, seance faite
+        // depuis un plan genere dans l'app (autre fichier, meme libelle, meme jour).
+        assertTrue(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04",
+                comments("2026-12-04", "Cycle B - Force")));
+        // Libelle sur une ligne d'un commentaire plus long (note tapee a la main avant).
+        assertTrue(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04",
+                comments("2026-12-04", "Grosse fatigue\r\n  Cycle B - Force  ")));
+    }
+
+    @Test
+    public void autreLibelleOuAutreJour_pasFait()
+    {
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04",
+                comments("2026-12-04", "Cycle A - Force")));
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04",
+                comments("2026-12-05", "Cycle B - Force")));
+        // Le libelle doit etre une ligne entiere, pas un morceau.
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04",
+                comments("2026-12-04", "Pas de Cycle B - Force aujourd'hui")));
+    }
+
+    @Test
+    public void sansLibelleNiDate_pasFait()
+    {
+        assertFalse(PendingPlans.alreadyDone(false, "", "2026-12-04", comments("2026-12-04", "")));
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", "", comments("2026-12-04", "Cycle B - Force")));
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", null, comments()));
+        assertFalse(PendingPlans.alreadyDone(false, "Cycle B - Force", "2026-12-04", null));
     }
 }

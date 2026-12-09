@@ -42,7 +42,9 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity implements BottomNavigationView.OnNavigationItemSelectedListener {
 
@@ -434,6 +436,11 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
 
     private void showPendingPlans(final Uri tree)
     {
+        showPendingPlans(tree, false);
+    }
+
+    private void showPendingPlans(final Uri tree, final boolean showAll)
+    {
         final String folder = PlanFolder.describe(tree);
         List<PendingPlans.FileEntry<Uri>> files;
         try
@@ -465,12 +472,42 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         }
 
         ImportedPlans registry = ImportedPlansStore.load(this);
-        final List<PendingPlans.Plan<Uri>> plans = selection.latestPerType;
-        String[] labels = new String[plans.size()];
-        for (int i = 0; i < plans.size(); i++)
+        Map<String, String> commentsByDate = commentsByDate();
+        // Retour Romain 10/12/2026 : les plans deja faits (importes, ou seance deja dans le
+        // carnet a leur date, voir PendingPlans.alreadyDone) sont masques ; une derniere ligne
+        // « Afficher aussi les N plans deja faits » rouvre la fenetre avec tout.
+        final List<PendingPlans.Plan<Uri>> plans = new ArrayList<PendingPlans.Plan<Uri>>();
+        List<String> labelList = new ArrayList<String>();
+        int hidden = 0;
+        for (PendingPlans.Plan<Uri> plan : selection.latestPerType)
         {
-            labels[i] = describePendingPlan(plans.get(i), registry);
+            PlanDescription d = describePendingPlan(plan, registry, commentsByDate);
+            if (d.done && !showAll)
+            {
+                hidden++;
+                continue;
+            }
+            plans.add(plan);
+            labelList.add(d.text);
         }
+
+        if (plans.isEmpty())
+        {
+            new AlertDialog.Builder(this)
+                    .setTitle("Aucune séance en attente")
+                    .setMessage(hidden + " plan(s) déjà fait(s) dans " + folder + " (déjà importé(s) ou séance déjà dans le carnet).")
+                    .setPositiveButton("Afficher quand même", (dialog, which) -> showPendingPlans(tree, true))
+                    .setNegativeButton("Autre fichier…", (dialog, which) -> fileSearchImportSession())
+                    .setNeutralButton("Changer de dossier", (dialog, which) -> askPlanFolder(null))
+                    .show();
+            return;
+        }
+        final int showAllIndex = hidden > 0 ? labelList.size() : -1;
+        if (hidden > 0)
+        {
+            labelList.add("Afficher aussi " + (hidden == 1 ? "le plan déjà fait" : "les " + hidden + " plans déjà faits") + "…");
+        }
+        String[] labels = labelList.toArray(new String[0]);
 
         // Retour Romain 15/10/2026 (premier essai) : avec une simple liste (setItems), la
         // ligne du plan ne se voyait pas comme cliquable et seuls "Changer de dossier" et
@@ -480,7 +517,15 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         final int[] selected = {0};
         new AlertDialog.Builder(this)
                 .setTitle("Séance en attente (" + folder + ")")
-                .setSingleChoiceItems(labels, 0, (dialog, which) -> selected[0] = which)
+                .setSingleChoiceItems(labels, 0, (dialog, which) -> {
+                    if (which == showAllIndex)
+                    {
+                        dialog.dismiss();
+                        showPendingPlans(tree, true);
+                        return;
+                    }
+                    selected[0] = which;
+                })
                 .setPositiveButton("Ouvrir l'aperçu", (dialog, which) -> openImportPreview(plans.get(selected[0]).handle))
                 .setNegativeButton("Autre fichier…", (dialog, which) -> fileSearchImportSession())
                 .setNeutralButton("Changer de dossier", (dialog, which) -> askPlanFolder(null))
@@ -492,21 +537,56 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         }
     }
 
+    // Texte d'un plan dans la fenetre, et s'il est deja fait (PendingPlans.alreadyDone).
+    private static final class PlanDescription
+    {
+        final String text;
+        final boolean done;
+
+        PlanDescription(String text, boolean done)
+        {
+            this.text = text;
+            this.done = done;
+        }
+    }
+
+    // Date AAAA-MM-JJ -> commentaire du jour, pour PendingPlans.alreadyDone.
+    private static Map<String, String> commentsByDate()
+    {
+        HashMap<String, String> map = new HashMap<String, String>();
+        if (dataStorage == null)
+        {
+            return map;
+        }
+        for (WorkoutDay day : dataStorage.getWorkoutDays())
+        {
+            if (day.getDate() != null && day.getComment() != null && !day.getSets().isEmpty())
+            {
+                map.put(day.getDate(), day.getComment());
+            }
+        }
+        return map;
+    }
+
     // Trois lignes : libelle du plan (champ "comment", ex. "Cycle A - Force"), date de la
     // seance et heure de generation, puis "deja importe" le cas echeant. Fichier lu ici
     // seulement pour l'affichage (quelques Ko) ; l'apercu le relit de son cote.
-    private String describePendingPlan(PendingPlans.Plan<Uri> plan, ImportedPlans registry)
+    private PlanDescription describePendingPlan(PendingPlans.Plan<Uri> plan, ImportedPlans registry,
+                                                Map<String, String> commentsByDate)
     {
         String label = plan.type + " " + plan.cycle;
         String sessionDate = "";
         String alreadyImported = "";
+        boolean done = false;
         try
         {
             String json = TextFiles.readAll(plan.handle, this, TextFiles.MAX_SESSION_CHARS);
             ImportedSession session = SessionImporter.parseSession(json);
+            String comment = "";
             if (session != null && !session.getComment().trim().isEmpty())
             {
-                label = session.getComment().trim();
+                comment = session.getComment().trim();
+                label = comment;
             }
             if (session != null)
             {
@@ -517,15 +597,20 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
             {
                 alreadyImported = "\nDéjà importé le " + ImportedPlans.formatImportedAt(previous.importedAt);
             }
+            done = PendingPlans.alreadyDone(previous != null, comment, sessionDate, commentsByDate);
+            if (done && previous == null)
+            {
+                alreadyImported = "\nSéance déjà dans le carnet";
+            }
         }
         catch (Exception e)
         {
             alreadyImported = "\nIllisible : " + e.getMessage();
         }
-        return label
-                + "\nSéance du " + (sessionDate.isEmpty() ? "(date absente)" : sessionDate)
+        return new PlanDescription(label
+                + "\nSéance du " + (sessionDate == null || sessionDate.isEmpty() ? "(date absente)" : sessionDate)
                 + " · générée le " + plan.generatedAtLabel()
-                + alreadyImported;
+                + alreadyImported, done);
     }
 
     // Apercu habituel ("Ouvrir avec FitEngine") sur un plan du dossier des plans (l'app

@@ -38,6 +38,48 @@ public final class PendingBilan
         prefs(context).edit().putStringSet(KEY, days).apply();
     }
 
+    // Retour Romain 10/12/2026 : un jour vide (seance supprimee ou videe) n'a plus de bilan a
+    // valider. Appele par la suppression de la seance ou de ses derniers exercices.
+    public static void unmark(Context context, String day)
+    {
+        Set<String> days = new HashSet<String>(stored(context));
+        if (days.remove(day))
+        {
+            prefs(context).edit().putStringSet(KEY, days).apply();
+        }
+    }
+
+    // Jours marques qui ont encore des series dans le carnet, du plus ancien au plus recent.
+    // Une marque restee sur un jour vide (vide autrement que par une suppression) est ignoree.
+    public static List<String> daysWithSets(Context context, DataStorage data)
+    {
+        Set<String> nonEmpty = new HashSet<String>();
+        if (data != null)
+        {
+            for (com.example.verifit.model.WorkoutDay day : data.getWorkoutDays())
+            {
+                if (day.getDate() != null && !day.getSets().isEmpty())
+                {
+                    nonEmpty.add(day.getDate());
+                }
+            }
+        }
+        return keepDaysWithSets(stored(context), nonEmpty);
+    }
+
+    static List<String> keepDaysWithSets(Collection<String> marked, Set<String> daysWithSets)
+    {
+        List<String> kept = new ArrayList<String>();
+        for (String day : sorted(marked))
+        {
+            if (daysWithSets.contains(day))
+            {
+                kept.add(day);
+            }
+        }
+        return kept;
+    }
+
     public static boolean isPending(Context context, String day)
     {
         return stored(context).contains(day);

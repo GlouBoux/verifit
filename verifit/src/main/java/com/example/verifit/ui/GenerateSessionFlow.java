@@ -59,7 +59,7 @@ final class GenerateSessionFlow
     {
         // Lot M5b.5 : un bilan pas encore valide laisse les PR d'avant la derniere seance ; la
         // seance generee partirait de PR en retard. Simple rappel, on peut generer quand meme.
-        List<String> pending = EndOfSessionFlow.enabled() ? PendingBilan.days(activity) : new ArrayList<String>();
+        List<String> pending = EndOfSessionFlow.enabled() ? PendingBilan.daysWithSets(activity, MainActivity.dataStorage) : new ArrayList<String>();
         if (!pending.isEmpty())
         {
             new AlertDialog.Builder(activity)
