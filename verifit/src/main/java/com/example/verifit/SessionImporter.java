@@ -7,7 +7,6 @@ import android.net.Uri;
 
 import com.example.verifit.model.ImportedExercise;
 import com.example.verifit.model.ImportedSession;
-import com.example.verifit.model.WorkoutDay;
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
 
@@ -259,17 +258,12 @@ public class SessionImporter {
             return result;
         }
 
-        // BUG corrige (retour Romain 28/09/2026 : "le timer de la séance ne se lance
-        // pas automatiquement quand je loggue ma première série") : mergeImportedSession()
-        // ci-dessus peuple les series du jour directement (WorkoutDay.addSet()), sans
-        // jamais passer par AddExerciseActivity.addSetNewWorkoutDay()/
-        // addSetExistingWorkoutDay() - les deux SEULS endroits qui demarraient jusqu'ici
-        // ce chrono (voir leur javadoc, startOrResumeSessionTimer()). Or Romain travaille
-        // toujours depuis un Import Session (jamais en tapant chaque serie a la main), le
-        // chrono ne demarrait donc en pratique jamais tout seul. Meme regle et meme
-        // reglage "Auto Start" que l'ecran de saisie (WorkoutDay.startOrResumeSession(),
-        // SessionTimerTicker.isAutoStartEnabled()).
-        startOrResumeSessionTimerAfterImport(context, dataStorage, summary.date);
+        // L'import ne touche JAMAIS au chrono de seance (decision de Romain du 09/12/2026) :
+        // il demarre a la 1re serie cochee du jour (WorkoutDay.startSessionOnFirstLog(),
+        // Auto Start actif) ou au bouton Start du dialogue Workout Time, rien d'autre.
+        // Avant, un import du jour demarrait (ou reprenait) le chrono a l'heure de
+        // l'import, parfois bien avant l'arrivee en salle, ce qui faussait la duree de
+        // seance et l'heure de debut exportee au PC (sessionStartedAt).
 
         // Persist straight away, same as every other mutation in DataStorage.
         dataStorage.saveKnownExerciseData(context);
@@ -311,25 +305,5 @@ public class SessionImporter {
         InvalidSessionException(String message) {
             super(message);
         }
-    }
-
-    // Demarre (ou reprend, si le jour avait ete Stop manuellement avant ce nouvel
-    // import) le chrono de seance du jour importe - meme logique que
-    // AddExerciseActivity.startOrResumeSessionTimer(), reprise ici car
-    // mergeImportedSession() ne passe jamais par cette Activity. La sauvegarde reste
-    // faite par l'appelant juste apres (dataStorage.saveWorkoutData()), pas besoin de
-    // la refaire ici.
-    //
-    // Correctif du 15/10/2026 : seulement si le jour importe est aujourd'hui. Une seance
-    // importee la veille ne demarre plus son chrono a l'heure de l'import ; il demarrera
-    // a sa premiere serie validee (WorkoutDay.startSessionOnFirstLog()).
-    private static void startOrResumeSessionTimerAfterImport(Context context, DataStorage dataStorage, String date) {
-        int dayPosition = dataStorage.getDayPosition(date);
-        if (dayPosition < 0) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        dataStorage.getWorkoutDays().get(dayPosition)
-                .startOrResumeSessionIfToday(SessionTimerTicker.isAutoStartEnabled(context), now, WorkoutDay.dateKey(now));
     }
 }

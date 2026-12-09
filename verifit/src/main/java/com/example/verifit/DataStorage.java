@@ -1640,7 +1640,7 @@ public class DataStorage {
         for (int i = 0; i < workoutDays.size(); i++)
         {
             WorkoutDay day = workoutDays.get(i);
-            export.addDay(CoachingExportDay.fromWorkoutSets(day.getDate(), day.getSets()));
+            export.addDay(CoachingExportDay.fromWorkoutDay(day));
         }
 
         Gson gson = new Gson();

@@ -70,6 +70,6 @@ public final class CoachingReexportTracker
     // jour (sans l'horodatage d'export, qui changerait a chaque fois).
     private String fingerprint(WorkoutDay day)
     {
-        return gson.toJson(CoachingExportDay.fromWorkoutSets(day.getDate(), day.getSets()));
+        return gson.toJson(CoachingExportDay.fromWorkoutDay(day));
     }
 }

@@ -30,6 +30,7 @@ Faire converger l'app vers les habitudes de suivi que Romain avait sur FitNotes 
 - Projet claude.ai « FitNotes_Fork » : `claude/fitengine-moteur-lot-*.md` (chantier actuel), `claude/fitengine-cycle-de-vie-entrainement.md` (process d'une séance de bout en bout), `fitnotes-migration-plan.md` (historique Vagues 1 à IHM).
 - `docs/fitnotes-fork-workflow.md` : **comment on travaille ensemble sur ce projet** (résumé ci-dessous), toujours valable.
 - `docs/session-import-format.md` : format d'échange avec le générateur de séances Coaching.
+- `docs/coaching-export-format.md` : format de l'export Coaching de l'app (`fitengine_coaching_latest.json`, lu par le PC), dont le sens exact des temps (`restSeconds` n'est pas un repos) et les horodatages `completedAt` / `startedAt` / `sessionStartedAt` (09/12/2026).
 - `docs/archive/` : `fitnotes-fork-plan.md` et `fitnotes-fork-todo.md`, figés au 07/09/2026 (archivés le 07/12/2026), à ne plus utiliser pour connaître l'état du projet.
 
 `plan.md`, `todo.md`, `architecture.md`, `decisions.md` à la racine sont des résumés de vue d'ensemble **figés au 11/09/2026** : ils ne décrivent ni la suppression du mode en ligne ni le moteur embarqué.

@@ -55,14 +55,13 @@ public class WorkoutDay {
 
     // Chrono de la seance entiere (retour Romain 06/09/2026) : "je ne sais ni ne peux
     // controler ce timer, il faut que je puisse y acceder [...] je dois pouvoir le
-    // controler". Demarre automatiquement (epoch millis) au moment ou la PREMIERE serie
-    // de ce jour est loggee (voir AddExerciseActivity.startOrResumeSessionTimer()),
-    // arrete manuellement par l'utilisateur (bouton Stop/Resume sur AddExerciseActivity
-    // et DayActivity) plutot que par la mecanique de cases a cocher de FitNotes (pas
-    // demandee). SessionEndTimestamp reste null tant que la seance n'a pas ete arretee -
-    // si une nouvelle serie est loggee apres un Stop, la seance est consideree reprise
-    // (SessionEndTimestamp remis a null, voir startOrResumeSessionTimer()) plutot que de
-    // laisser un chrono "arrete" pendant qu'un entrainement continue visiblement.
+    // controler". Depuis le 09/12/2026 (decision de Romain), le chrono ne demarre que de
+    // deux facons : a la 1re serie cochee du jour, Auto Start actif
+    // (startSessionOnFirstLog()), ou au bouton Start du dialogue Workout Time
+    // (toggleSession()). L'import de seance n'y touche plus. Arrete et repris
+    // manuellement (bouton Stop/Resume) ; un Resume garde l'heure de debut, une
+    // annulation (cancelSession()) efface les deux. SessionEndTimestamp reste null tant
+    // que la seance n'a pas ete arretee.
     // Remplace desormais l'ancien calcul par horodatages de series (WorkoutSet.timestamp)
     // comme source de la ligne "Time" de l'export de seance (voir
     // WorkoutReportGenerator) : Romain a explicitement choisi ce chrono manuel comme
@@ -424,46 +423,6 @@ public class WorkoutDay {
     public boolean isSessionTimerRunning()
     {
         return SessionStartTimestamp != null && SessionEndTimestamp == null;
-    }
-
-    // Demarrage automatique du chrono de seance a l'Import Session (via
-    // startOrResumeSessionIfToday() ; la saisie dans l'ecran d'exercice ne l'appelle plus
-    // depuis le 16/10/2026, voir startSessionOnFirstLog()) : demarre s'il n'a jamais tourne (si le
-    // reglage "Auto Start" est actif), reprend s'il avait ete arrete (toujours, quel que
-    // soit le reglage : une seance qui continue visiblement ne doit pas rester
-    // "arretee"). Renvoie true si quelque chose a change (a sauvegarder). Lot C.3
-    // (01/10/2026) : cette regle etait copiee dans AddExerciseActivity et SessionImporter.
-    public boolean startOrResumeSession(boolean autoStartEnabled, long nowMillis)
-    {
-        if (SessionStartTimestamp == null)
-        {
-            if (!autoStartEnabled)
-            {
-                return false;
-            }
-            SessionStartTimestamp = nowMillis;
-            return true;
-        }
-        if (SessionEndTimestamp != null)
-        {
-            SessionEndTimestamp = null;
-            return true;
-        }
-        return false;
-    }
-
-    // Correctif du 15/10/2026 (retour Romain) : une seance importee la veille demarrait
-    // son chrono a l'heure de l'IMPORT (jeudi soir pour la seance du vendredi), Auto Start
-    // actif. L'import ne demarre (ou ne reprend) donc plus le chrono que si le jour importe
-    // est AUJOURD'HUI (today = "AAAA-MM-JJ", jour local). Sinon rien ne change : le chrono
-    // demarrera a la premiere serie validee de ce jour (startSessionOnFirstLog()).
-    public boolean startOrResumeSessionIfToday(boolean autoStartEnabled, long nowMillis, String today)
-    {
-        if (today == null || !today.equals(Date))
-        {
-            return false;
-        }
-        return startOrResumeSession(autoStartEnabled, nowMillis);
     }
 
     // Premiere serie cochee ("serie faite") du jour : demarre le chrono s'il n'a jamais
