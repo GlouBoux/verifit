@@ -79,11 +79,18 @@ public final class EngineImportFlow
         Toast.makeText(activity, "Lecture du fichier…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             EngineImport parsed = null;
+            List<EngineImport.DroppedPlan> droppedPlans = new java.util.ArrayList<EngineImport.DroppedPlan>();
             String error = null;
             String sourceName = TextFiles.displayName(uri, appContext);
             try
             {
                 parsed = EngineImport.parse(TextFiles.readAll(uri, appContext));
+                // Lot M6a.0 : plans en attente de l'app que l'import retirerait.
+                EngineStorage.Loaded current = EngineRepository.get(appContext);
+                if (current.status == EngineStorage.Status.OK)
+                {
+                    droppedPlans = parsed.droppedPlans(current.content.text(EngineContent.PLANS));
+                }
             }
             catch (Exception e)
             {
@@ -91,6 +98,7 @@ public final class EngineImportFlow
                 Log.e(TAG, "Fichier d'import illisible", e);
             }
             final EngineImport imp = parsed;
+            final List<EngineImport.DroppedPlan> dropped = droppedPlans;
             final String failure = error;
             activity.runOnUiThread(() -> {
                 if (!fragment.isAdded())
@@ -102,24 +110,36 @@ public final class EngineImportFlow
                     message(activity, "Import annulé", failure + "\n\nLes données de l'app n'ont pas été modifiées.");
                     return;
                 }
-                confirm(fragment, activity, imp, sourceName);
+                confirm(fragment, activity, imp, dropped, sourceName);
             });
         }, AppNames.FILE_PREFIX + "-import-moteur").start();
     }
 
-    private static void confirm(final Fragment fragment, final Activity activity, final EngineImport imp, final String sourceName)
+    private static void confirm(final Fragment fragment, final Activity activity, final EngineImport imp,
+                                final List<EngineImport.DroppedPlan> dropped, final String sourceName)
     {
         final EngineImport.Preview preview = imp.preview(MainActivity.dataStorage.getKnownExercises());
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle("Importer les données du moteur ?")
-                .setMessage(imp.summary(preview));
+                .setMessage(imp.summary(preview) + (preview.blocking() ? "" : "\n" + EngineImport.droppedSummary(dropped)));
         if (preview.blocking())
         {
             builder.setPositiveButton("OK", null).show();
             return;
         }
+        // Lot M6a.0 : des plans de l'app seraient retires -> « Garder » par defaut (decision de
+        // Romain du 10/12/2026), « Retirer » = comportement d'avant. Libelles courts : trois
+        // boutons longs sont empiles par Android et sortent de l'ecran (essai du 10/12/2026).
+        if (EngineImport.anyKeepable(dropped))
+        {
+            builder.setPositiveButton("Garder", (d, which) -> apply(fragment, activity, imp, preview, sourceName, true))
+                    .setNeutralButton("Retirer", (d, which) -> apply(fragment, activity, imp, preview, sourceName, false));
+        }
+        else
+        {
+            builder.setPositiveButton("Importer", (d, which) -> apply(fragment, activity, imp, preview, sourceName, false));
+        }
         AlertDialog dialog = builder
-                .setPositiveButton("Importer", (d, which) -> apply(fragment, activity, imp, preview, sourceName))
                 .setNegativeButton("Annuler", null)
                 .show();
         Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
@@ -129,8 +149,8 @@ public final class EngineImportFlow
         }
     }
 
-    private static void apply(final Fragment fragment, final Activity activity, final EngineImport imp,
-                              final EngineImport.Preview preview, final String sourceName)
+    private static void apply(final Fragment fragment, final Activity activity, final EngineImport imported,
+                              final EngineImport.Preview preview, final String sourceName, final boolean keepAppPlans)
     {
         final Context appContext = activity.getApplicationContext();
         // Copie de l'etat actuel (seances, exercices et donnees du moteur) avant de remplacer.
@@ -145,6 +165,17 @@ public final class EngineImportFlow
                 // sont absentes ou illisibles). Lot M5b.3 : chaque valeur de PR changee par
                 // l'import y est ajoutee (origine « import »).
                 EngineStorage.Loaded current = EngineRepository.get(appContext);
+                // Lot M6a.0 : plans de l'app gardes (relus ici, juste avant l'ecriture).
+                EngineImport imp = keepAppPlans && current.status == EngineStorage.Status.OK
+                        ? imported.withAppPlans(current.content.text(EngineContent.PLANS)) : imported;
+                int keptPlans = 0;
+                if (imp != imported)
+                {
+                    for (EngineImport.DroppedPlan d : imported.droppedPlans(current.content.text(EngineContent.PLANS)))
+                    {
+                        keptPlans += d.keepable ? 1 : 0;
+                    }
+                }
                 String prHistory = "";
                 int traced = 0;
                 if (current.status == EngineStorage.Status.OK)
@@ -173,7 +204,8 @@ public final class EngineImportFlow
                     result = "Import fait et vérifié (relu sur le téléphone, totaux identiques à ceux du PC) :\n"
                             + loaded.content.count(EngineContent.DATA) + " exercices, " + loaded.content.prRows() + " lignes de PR, "
                             + loaded.content.count(EngineContent.HISTORY) + " lignes d'historique, "
-                            + loaded.content.count(EngineContent.PLANS) + " plan(s) en attente.\n"
+                            + loaded.content.count(EngineContent.PLANS) + " plan(s) en attente"
+                            + (keptPlans > 0 ? " (dont " + keptPlans + " gardé(s) de l'app)" : "") + ".\n"
                             + traced + " valeur(s) de PR changée(s) par l'import, tracée(s) dans l'historique des PR.";
                 }
             }

@@ -2303,23 +2303,7 @@ public class DataStorage {
                     continue;
                 }
 
-                // Le "comment" du JSON (texte d'analyse du script generateur) va dans le
-                // champ "plan" de la serie, PAS dans sa note perso (retour Romain
-                // 21/09/2026 - voir WorkoutSet.planComment) : le contrat JSON reste
-                // inchange, le script n'a pas a changer (pr_tracking.py relit ce meme
-                // texte depuis le plan sauvegarde cote Coaching).
-                WorkoutSet workoutSet = new WorkoutSet(date, exerciseName, bodyPart, importedSet.getReps(), importedSet.getWeight());
-                workoutSet.setPlanComment(importedSet.getComment());
-
-                // "Prevu" (Ecarts Prevu/Realise, retour Romain 06/09/2026) : on fige ici
-                // les valeurs telles qu'importees. reps/weight ci-dessus restent le
-                // "realise", modifiable ensuite dans l'app (AddExerciseActivity.updateSet)
-                // sans jamais toucher plannedReps/plannedWeight - les deux coexistent donc
-                // pour une serie importee.
-                workoutSet.setPlannedReps(importedSet.getReps());
-                workoutSet.setPlannedWeight(importedSet.getWeight());
-
-                day.addSet(workoutSet); // recalcule UpdateData() pour CE jour uniquement
+                day.addSet(plannedSet(date, exerciseName, bodyPart, importedSet)); // recalcule UpdateData() pour CE jour uniquement
                 summary.setsImported++;
             }
         }
@@ -2343,6 +2327,140 @@ public class DataStorage {
         }
 
         return summary;
+    }
+
+    // Serie prevue, telle que l'import la pose (mergeImportedSession) et telle que la
+    // remplacent les actions du moteur en seance (applyPlannedSetReplacement).
+    static WorkoutSet plannedSet(String date, String exerciseName, String bodyPart, ImportedSet importedSet)
+    {
+        // Le "comment" du JSON (texte d'analyse du script generateur) va dans le
+        // champ "plan" de la serie, PAS dans sa note perso (retour Romain
+        // 21/09/2026 - voir WorkoutSet.planComment) : le contrat JSON reste
+        // inchange, le script n'a pas a changer (pr_tracking.py relit ce meme
+        // texte depuis le plan sauvegarde cote Coaching).
+        WorkoutSet workoutSet = new WorkoutSet(date, exerciseName, bodyPart, importedSet.getReps(), importedSet.getWeight());
+        workoutSet.setPlanComment(importedSet.getComment());
+
+        // "Prevu" (Ecarts Prevu/Realise, retour Romain 06/09/2026) : on fige ici
+        // les valeurs telles qu'importees. reps/weight ci-dessus restent le
+        // "realise", modifiable ensuite dans l'app (AddExerciseActivity.updateSet)
+        // sans jamais toucher plannedReps/plannedWeight - les deux coexistent donc
+        // pour une serie importee.
+        workoutSet.setPlannedReps(importedSet.getReps());
+        workoutSet.setPlannedWeight(importedSet.getWeight());
+        return workoutSet;
+    }
+
+    // Lot M6a.0 (10/12/2026) : applique au carnet un remplacement de series prevues non
+    // cochees calcule par PlannedSetReplacement.compute sur les series ACTUELLES de ce jour.
+    // - les series retirees sortent du jour, les nouvelles sont inserees a la place de la
+    //   premiere retiree (sinon apres la derniere serie de l'exercice), pour que l'exercice
+    //   ne saute pas en bas de la journee ;
+    // - remplacant (autre nom) : s'il ne reste aucune serie de l'ancien exercice, le
+    //   remplacant prend sa place dans l'ordre d'affichage et dans son superset ; un
+    //   exercice inconnu de l'app est cree avec bodyPart, comme a l'import ;
+    // - un jour vide apres coup (annulation) est retire, comme removeExerciseSetsFromDay.
+    // Rien n'est sauvegarde ici : l'appelant fait saveWorkoutData (apres les fichiers du moteur).
+    // Renvoie le nombre de series du jour apres coup.
+    public int applyPlannedSetReplacement(String date, PlannedSetReplacement.Result r, String bodyPart)
+    {
+        int dayPosition = getDayPosition(date);
+        if (dayPosition < 0)
+        {
+            throw new IllegalStateException("aucune séance le " + date);
+        }
+        WorkoutDay day = workoutDays.get(dayPosition);
+        ArrayList<WorkoutSet> sets = new ArrayList<WorkoutSet>(day.getSets());
+        for (WorkoutSet s : r.removed)
+        {
+            if (!sets.contains(s))
+            {
+                throw new IllegalStateException("le carnet a changé depuis le calcul, recommence");
+            }
+        }
+
+        int insertAt = -1;
+        ArrayList<WorkoutSet> remaining = new ArrayList<WorkoutSet>();
+        for (WorkoutSet s : sets)
+        {
+            if (r.removed.contains(s))
+            {
+                if (insertAt < 0)
+                {
+                    insertAt = remaining.size();
+                }
+            }
+            else
+            {
+                remaining.add(s);
+            }
+        }
+        if (insertAt < 0)
+        {
+            for (int i = 0; i < remaining.size(); i++)
+            {
+                if (r.exercise.equals(remaining.get(i).getExerciseName()))
+                {
+                    insertAt = i + 1;
+                }
+            }
+        }
+        if (insertAt < 0)
+        {
+            insertAt = remaining.size();
+        }
+
+        String category;
+        if (doesExerciseExist(r.newExercise))
+        {
+            category = getExerciseCategory(r.newExercise);
+        }
+        else if (r.added.isEmpty())
+        {
+            category = "";
+        }
+        else
+        {
+            category = bodyPart == null ? "" : bodyPart;
+            knownExercises.add(new Exercise(r.newExercise, category));
+        }
+        ArrayList<WorkoutSet> fresh = new ArrayList<WorkoutSet>();
+        for (ImportedSet s : r.added)
+        {
+            fresh.add(plannedSet(date, r.newExercise, category, s));
+        }
+        remaining.addAll(insertAt, fresh);
+
+        if (!r.newExercise.equals(r.exercise) && !fresh.isEmpty())
+        {
+            boolean oldLeft = false;
+            for (WorkoutSet s : remaining)
+            {
+                oldLeft |= r.exercise.equals(s.getExerciseName());
+            }
+            ArrayList<String> order = day.getExerciseOrder();
+            if (!oldLeft && order != null && order.contains(r.exercise) && !order.contains(r.newExercise))
+            {
+                order.set(order.indexOf(r.exercise), r.newExercise);
+                SupersetGroup group = day.getSupersetGroupForExercise(r.exercise);
+                if (group != null && !group.getExerciseNames().contains(r.newExercise))
+                {
+                    group.getExerciseNames().set(group.getExerciseNames().indexOf(r.exercise), r.newExercise);
+                }
+            }
+        }
+
+        if (remaining.isEmpty())
+        {
+            workoutDays.remove(dayPosition);
+        }
+        else
+        {
+            day.setSets(remaining);
+            day.UpdateData();
+        }
+        calculatePersonalRecords();
+        return remaining.size();
     }
 
     // Regle de fusion du commentaire de seance importe (voir mergeImportedSession()).

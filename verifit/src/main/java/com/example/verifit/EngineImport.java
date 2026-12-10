@@ -293,6 +293,158 @@ public final class EngineImport
         return EngineContent.of(files);
     }
 
+    // ---------------------------------------------------------------- plans de l'app (M6a.0)
+
+    // Lot M6a.0 (incident du 10/12/2026) : l'import remplace tout, y compris
+    // plans_en_attente.json. Un plan de l'app absent du fichier importe (genere dans l'app
+    // apres le dernier import, ou deja traite par le PC) disparaissait sans un mot, et
+    // l'ancien plan du PC du meme type et du meme cycle revenait.
+    private static final java.util.regex.Pattern PLAN_FAMILY =
+            java.util.regex.Pattern.compile("^(Seance_[^_]+_[^_]+_)\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.json$");
+
+    public static final class DroppedPlan
+    {
+        public final String fileName;
+        public final String label;       // « Cycle A - Force · séance du 2026-12-10 »
+        public final String replacedBy;  // plan du PC du meme type et du meme cycle, ou null
+        public final boolean keepable;   // plus recent que replacedBy (ou sans equivalent)
+
+        DroppedPlan(String fileName, String label, String replacedBy, boolean keepable)
+        {
+            this.fileName = fileName;
+            this.label = label;
+            this.replacedBy = replacedBy;
+            this.keepable = keepable;
+        }
+    }
+
+    // Plans en attente de l'app que l'import retirerait. currentPlansText : texte actuel de
+    // plans_en_attente.json de l'app (null ou illisible : rien a signaler).
+    public List<DroppedPlan> droppedPlans(String currentPlansText)
+    {
+        List<DroppedPlan> out = new ArrayList<DroppedPlan>();
+        if (currentPlansText == null || currentPlansText.trim().isEmpty())
+        {
+            return out;
+        }
+        List<PendingPlanRemoval.Entry> current;
+        try
+        {
+            current = PendingPlanRemoval.list(currentPlansText);
+        }
+        catch (RuntimeException e)
+        {
+            return out;
+        }
+        List<String> imported = new ArrayList<String>();
+        for (PendingPlanRemoval.Entry e : PendingPlanRemoval.list(content.text(EngineContent.PLANS)))
+        {
+            imported.add(e.fileName);
+        }
+        for (PendingPlanRemoval.Entry e : current)
+        {
+            if (imported.contains(e.fileName))
+            {
+                continue;
+            }
+            java.util.regex.Matcher m = PLAN_FAMILY.matcher(e.fileName);
+            String replacedBy = null;
+            boolean keepable = false;
+            if (m.matches())
+            {
+                for (String name : imported)
+                {
+                    if (name.startsWith(m.group(1)) && (replacedBy == null || name.compareTo(replacedBy) > 0))
+                    {
+                        replacedBy = name;
+                    }
+                }
+                keepable = replacedBy == null || e.fileName.compareTo(replacedBy) > 0;
+            }
+            String label = (e.label.isEmpty() ? e.fileName : e.label)
+                    + (e.sessionDate.isEmpty() ? "" : " · séance du " + e.sessionDate);
+            out.add(new DroppedPlan(e.fileName, label, replacedBy, keepable));
+        }
+        return out;
+    }
+
+    // Meme import, avec les plans de l'app gardables remis en attente (regle de
+    // EngineSession.withPendingPlan : il remplace le plan du PC du meme type et du meme cycle,
+    // plus ancien). Le total des plans suit, pour que verify() reste exact.
+    public EngineImport withAppPlans(String currentPlansText)
+    {
+        List<DroppedPlan> dropped = droppedPlans(currentPlansText);
+        Map<String, String> contents = new HashMap<String, String>();
+        for (JsonElement element : com.google.gson.JsonParser.parseString(currentPlansText).getAsJsonObject().getAsJsonArray("plans"))
+        {
+            JsonObject p = element.getAsJsonObject();
+            contents.put(p.get("fichier").getAsString(), p.get("contenu").getAsString());
+        }
+        String plans = content.text(EngineContent.PLANS);
+        int kept = 0;
+        for (DroppedPlan d : dropped)
+        {
+            if (d.keepable)
+            {
+                plans = EngineSession.withPendingPlan(plans, d.fileName, contents.get(d.fileName)).text;
+                kept++;
+            }
+        }
+        if (kept == 0)
+        {
+            return this;
+        }
+        LinkedHashMap<String, String> files = new LinkedHashMap<String, String>(content.texts());
+        files.put(EngineContent.PLANS, plans);
+        EngineContent merged = EngineContent.of(files);
+        LinkedHashMap<String, Integer> newTotals = new LinkedHashMap<String, Integer>(totals);
+        newTotals.put(EngineContent.PLANS, merged.count(EngineContent.PLANS));
+        return new EngineImport(exportedAt, source, merged, new ArrayList<Assistance>(assistance),
+                new ArrayList<String>(excluded), new ArrayList<String>(warnings), newTotals);
+    }
+
+    // Texte ajoute au dialogue de confirmation (vide si l'import ne retire aucun plan de l'app).
+    public static String droppedSummary(List<DroppedPlan> dropped)
+    {
+        if (dropped.isEmpty())
+        {
+            return "";
+        }
+        StringBuilder s = new StringBuilder("\nATTENTION, plan(s) en attente de l'app absent(s) de ce fichier :\n");
+        boolean anyKeepable = false;
+        for (DroppedPlan d : dropped)
+        {
+            s.append("- ").append(d.label);
+            if (d.keepable)
+            {
+                anyKeepable = true;
+                s.append(d.replacedBy == null ? "" : " (plus récent que celui du PC)");
+            }
+            else
+            {
+                s.append(" : remplacé par un plan plus récent du PC");
+            }
+            s.append('\n');
+        }
+        if (anyKeepable)
+        {
+            s.append("« Garder » les laisse en attente (recommandé) ; « Retirer » fait comme avant.\n");
+        }
+        return s.toString();
+    }
+
+    public static boolean anyKeepable(List<DroppedPlan> dropped)
+    {
+        for (DroppedPlan d : dropped)
+        {
+            if (d.keepable)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ---------------------------------------------------------------- apercu
 
     public static final class Preview
