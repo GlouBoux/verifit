@@ -36,6 +36,10 @@ public class EngineEndOfSessionViewTest
         assertTrue(text, text.contains("  ✓ Squat S1 : 90 kg × 8\n"));
         assertTrue(text, text.contains("  ✗ Squat S2 : 80 kg × 10, tenu 7 (échec)\n"));
         assertTrue(text, text.contains("  + Hors plan : Squat 60 kg × 15, record\n"));
+        // Ligne vide avant chaque exercice et avant les series hors plan (10/12/2026).
+        assertTrue(text, text.contains("1 exercice)\n\nSquat\n"));
+        assertTrue(text, text.contains("Objectifs atteints : 1/2\n\n  ✓ Squat S1"));
+        assertTrue(text, text.contains("(échec)\n\n  + Hors plan"));
         assertTrue(text, text.contains("  8 PR écrits"));
         assertTrue(text, text.contains("  3 ligne(s) ajoutée(s) au journal des séries\n"));
         assertTrue(text, text.endsWith("Rien n'est écrit si tu fermes."));

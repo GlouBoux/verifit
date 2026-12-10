@@ -132,6 +132,7 @@ public final class EndOfSessionFlow
         int pad = dp(activity, 20);
         text.setPadding(pad, dp(activity, 8), pad, 0);
         text.setTextIsSelectable(true);
+        text.setLineSpacing(0, 1.15f);
         text.setText(EngineEndOfSessionView.text(result, timestamp));
         scroll.addView(text);
 

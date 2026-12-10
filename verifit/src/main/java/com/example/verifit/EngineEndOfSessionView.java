@@ -78,9 +78,10 @@ public final class EngineEndOfSessionView
         }
         s.append("NOUVEAUX PR PROPOSÉS (").append(r.prCount()).append(" RM, ")
                 .append(r.prs.size()).append(r.prs.size() > 1 ? " exercices" : " exercice").append(")\n");
+        // Une ligne vide avant chaque exercice : le bilan etait trop compact (retour Romain du 10/12/2026).
         for (EngineEndOfSession.ExercisePr p : r.prs)
         {
-            s.append(p.exercise).append('\n');
+            s.append('\n').append(p.exercise).append('\n');
             for (EngineEndOfSession.Change c : p.changes)
             {
                 s.append("  RM ").append(c.rm).append(" : ")
@@ -136,9 +137,22 @@ public final class EngineEndOfSessionView
                 s.append(" (dont ").append(filet).append(" par le filet)");
             }
             s.append(plan.complete ? ", plan terminé" : "").append('\n');
+            // Une ligne vide a chaque changement d'exercice, et avant les series hors plan
+            // (retour Romain du 10/12/2026 : bilan trop compact).
+            String previous = null;
             for (JsonObject row : plan.rows)
             {
+                String exercise = str(row, "exercice");
+                if (!exercise.equals(previous))
+                {
+                    s.append('\n');
+                    previous = exercise;
+                }
                 s.append("  ").append(rowLine(row)).append('\n');
+            }
+            if (!plan.unplanned.isEmpty())
+            {
+                s.append('\n');
             }
             for (JsonObject hp : plan.unplanned)
             {
