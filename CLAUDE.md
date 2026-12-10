@@ -27,7 +27,7 @@ Faire converger l'app vers les habitudes de suivi que Romain avait sur FitNotes 
 
 ## Documents de référence existants (ne pas dupliquer)
 
-- Projet claude.ai « FitNotes_Fork » : `claude/fitengine-moteur-lot-*.md` (chantier actuel), `claude/fitengine-cycle-de-vie-entrainement.md` (process d'une séance de bout en bout), `fitnotes-migration-plan.md` (historique Vagues 1 à IHM).
+- Projet claude.ai « FitNotes_Fork » : `claude/fitengine-moteur-lot-*.md` (chantier actuel), le doc « FitEngine : guide utilisateur » (process d'une séance de bout en bout, voir plus bas ; `claude/fitengine-cycle-de-vie-entrainement.md` et la page « Cycle de vie FitEngine » sont archivés depuis le 10/12/2026), `fitnotes-migration-plan.md` (historique Vagues 1 à IHM).
 - `docs/fitnotes-fork-workflow.md` : **comment on travaille ensemble sur ce projet** (résumé ci-dessous), toujours valable.
 - `docs/session-import-format.md` : format d'échange avec le générateur de séances Coaching.
 - `docs/coaching-export-format.md` : format de l'export Coaching de l'app (`fitengine_coaching_latest.json`, lu par le PC), dont le sens exact des temps (`restSeconds` n'est pas un repos) et les horodatages `completedAt` / `startedAt` / `sessionStartedAt` (09/12/2026).
@@ -55,7 +55,7 @@ Toute session qui change le comportement de l'app, un écran, un format, le buil
   - `docs/session-import-format.md` si le format d'import change (et `docs/SYNC_FITNOTES_APP.md` côté Coaching) ;
   - `README.md` et `README.en.md` si une fonctionnalité visible par l'utilisateur change ;
   - `plan.md`, `todo.md`, `decisions.md`, `architecture.md` pour la vue d'ensemble ;
-  - le doc du lot dans le Projet claude.ai « FitNotes_Fork » (`claude/fitengine-moteur-lot-*.md`, `claude/fitengine-cycle-de-vie-entrainement.md`...) : statut, décisions, écart avec ce qui était prévu ;
+  - le doc du lot dans le Projet claude.ai « FitNotes_Fork » (`claude/fitengine-moteur-lot-*.md`...) : statut, décisions, écart avec ce qui était prévu ;
   - **le guide utilisateur** (demande de Romain du 10/12/2026) : doc « FitEngine : guide utilisateur » (https://claude.ai/artifact/HgwvBnznvWHz87jrhbUEuM, outil Claude Docs). Il décrit chaque process tel que Romain le vit (séance de bout en bout, écrans du moteur, cas particuliers, copies automatiques), avec des captures de 🧪 TEST quand c'est utile (prises par adb). Toute fonction ou étape visible qui change le met à jour dans la même session ; une fonction encore sur 🧪 TEST reste dans sa section « Bientôt » jusqu'à son passage sur 🟢 TOUS LES JOURS. Il remplace le doc « routine de séance pendant la validation en double (M5) », archivé le 10/12/2026.
 - **Documents qui décrivent le process** (cycle de vie de l'entraînement, workflow, artefacts du Projet claude.ai, skills) : si le changement modifie le process qu'ils décrivent, les mettre à jour aussi (pour une skill : proposer la modification à Romain).
 - **Doc devenue fausse ou périmée** : la corriger ou la marquer clairement comme archive, jamais la laisser contredire le code (les notes « non mis à jour depuis le… » ne suffisent pas).
