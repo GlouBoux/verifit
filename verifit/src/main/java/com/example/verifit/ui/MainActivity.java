@@ -695,6 +695,13 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
     {
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.main_activity_menu,menu);
+        // Lot M6a.3 : annulation de la seance planifiee, la ou les actions du moteur en seance
+        // sont actives.
+        MenuItem cancelPlanned = menu.findItem(R.id.cancel_planned_session);
+        if (cancelPlanned != null)
+        {
+            cancelPlanned.setVisible(PlanRemovalFlow.removesCarnetSets());
+        }
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -758,6 +765,10 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         {
             new CalendarPickerDialog(this, dataStorage, dateSelected,
                     dateKey -> DayActions.promptCopyOrMoveExercises(this, dateKey, dateSelected, true, this::initViewPager)).show();
+        }
+        else if(item.getItemId() == R.id.cancel_planned_session)
+        {
+            PlanRemovalFlow.cancelDay(this, dateSelected, this::initViewPager);
         }
         else if(item.getItemId() == R.id.delete_workout)
         {

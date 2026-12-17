@@ -82,6 +82,12 @@ public class WorkoutSet {
     // donnees anterieures.
     private Long startTimestamp;
 
+    // Serie prevue sautee en seance (lot M6a.4, 17/12/2026, voir PlannedSetSkip) : raison dans
+    // la liste fermee PlannedSetSkip.REASONS, null sinon. La meme raison est ecrite dans le plan
+    // en attente (champ "sautee"), que le bilan lit. Gson retombe sur null pour les donnees
+    // anterieures.
+    private String skipReason;
+
 
     public WorkoutSet()
     {
@@ -200,7 +206,13 @@ public class WorkoutSet {
         this.isCompleted = other.isCompleted;
         this.timestamp = other.timestamp;
         this.startTimestamp = other.startTimestamp;
+        this.skipReason = other.skipReason;
     }
+
+    // Serie sautee (lot M6a.4) : voir le champ skipReason.
+    public String getSkipReason() {return this.skipReason;}
+    public void setSkipReason(String reason) {this.skipReason = reason == null || reason.trim().isEmpty() ? null : reason;}
+    public boolean isSkipped() {return this.skipReason != null && !this.isCompleted;}
 
 
     // Vrai si la serie a un plan du script (planComment non vide).

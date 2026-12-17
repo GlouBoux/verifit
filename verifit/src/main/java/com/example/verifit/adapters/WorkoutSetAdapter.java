@@ -126,6 +126,10 @@ public class WorkoutSetAdapter extends RecyclerView.Adapter<WorkoutSetAdapter.My
         // uniquement pour une serie importee dont le realise actuel differe de la
         // valeur prevue figee a l'import. Un tap dessus - independant du tap/long-press
         // de la carte - ouvre le detail Prevu/Realise.
+        // Lot M6a.4 : une serie prevue sautee en seance est attenuee (raison dans
+        // « Sauter une serie… » de l'ecran de l'exercice, voir PlannedSetSkip).
+        holder.cardView.setAlpha(Workout_Sets.get(position).isSkipped() ? 0.4f : 1f);
+
         holder.discrepancyBadge.setVisibility(
             Workout_Sets.get(position).hasDiscrepancy() ? View.VISIBLE : View.GONE
         );

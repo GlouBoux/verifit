@@ -330,6 +330,10 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
         // Badge discret "Ecart Prevu/Realise" (retour Romain 06/09/2026), meme mecanique
         // que WorkoutSetAdapter - visible ici aussi car cet ecran (Sessions > exercice
         // d'un jour) peut afficher des series importees.
+        // Lot M6a.4 : une serie prevue sautee en seance est attenuee (raison dans
+        // « Sauter une serie… » de l'ecran de l'exercice, voir PlannedSetSkip).
+        holder.cardView.setAlpha(Workout_Sets.get(position).isSkipped() ? 0.4f : 1f);
+
         holder.discrepancyBadge.setVisibility(
             Workout_Sets.get(position).hasDiscrepancy() ? View.VISIBLE : View.GONE
         );

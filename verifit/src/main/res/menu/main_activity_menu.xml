@@ -94,6 +94,15 @@
 
     <!-- Retour Romain 09/12/2026 : supprimer la seance entiere du jour en un geste, voir
          DayActions.confirmDeleteWorkout(). -->
+    <!-- Lot M6a.3 (17/12/2026) : annuler la seance planifiee du jour affiche (plan en attente
+         retire, journalise si annulee, series prevues non cochees retirees du carnet), voir
+         ui/PlanRemovalFlow. Visible seulement avec BuildConfig.ENGINE_IN_SESSION. -->
+    <item
+        android:id="@+id/cancel_planned_session"
+        android:title="Annuler la séance planifiée…"
+        app:showAsAction="never">
+    </item>
+
     <item
         android:id="@+id/delete_workout"
         android:title="Delete Workout"

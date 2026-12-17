@@ -45,6 +45,28 @@
         app:showAsAction="never">
     </item>
 
+    <!-- Lot M6a.2 (17/12/2026) : remplacement d'exercice pendant la seance
+         (ui/ExerciseSubstitutionFlow). Meme visibilite que « Proposer un autre RM ». -->
+    <item
+        android:id="@+id/substitute_exercise"
+        android:title="Remplacer par…"
+        app:showAsAction="never">
+    </item>
+
+    <!-- Lot M6a.5 (17/12/2026) : recalcul des series restantes avec les series faites (ui/SessionRecalcFlow). -->
+    <item
+        android:id="@+id/recalc_session"
+        android:title="Recalculer avec les séries faites"
+        app:showAsAction="never">
+    </item>
+
+    <!-- Lot M6a.4 (17/12/2026) : sauter une serie prevue avec une raison (ui/SkipSetFlow). -->
+    <item
+        android:id="@+id/skip_set"
+        android:title="Sauter une série…"
+        app:showAsAction="never">
+    </item>
+
     <item
         android:id="@+id/history"
         android:icon="@drawable/ic_settings_backup_restore_24px"

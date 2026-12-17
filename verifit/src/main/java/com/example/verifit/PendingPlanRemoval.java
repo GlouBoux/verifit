@@ -1,5 +1,7 @@
 package com.example.verifit;
 
+import com.example.verifit.model.ImportedSet;
+import com.example.verifit.model.WorkoutSet;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -26,7 +28,14 @@ import java.util.Map;
  *   fermee + note, exercices du plan gardes dans l'evenement), ajoute a
  *   seances_annulees.jsonl, puis le plan est retire.
  *
- * Classe pure (testee en JUnit), sans Android. L'ecran est dans PlanTrackingActivity.
+ * Lot M6a.3 (17/12/2026, decision de Romain) : pour les DEUX motifs, les series prevues non
+ * cochees du jour du plan sont aussi retirees du carnet, pour les exercices du plan
+ * (carnetRemovals, operation commune PlannedSetReplacement avec une liste vide). Les series
+ * cochees et celles ajoutees a la main ne bougent pas. Seulement la ou les actions du moteur
+ * en seance sont actives (BuildConfig.ENGINE_IN_SESSION) ; ailleurs, le carnet ne change pas.
+ *
+ * Classe pure (testee en JUnit), sans Android. L'ecran est dans ui.PlanRemovalFlow (ouvert
+ * depuis Suivi des plans et depuis le menu de l'onglet Workout).
  */
 public final class PendingPlanRemoval
 {
@@ -49,13 +58,15 @@ public final class PendingPlanRemoval
         public final String label;        // champ "comment" du plan, ex. "Cycle A - Volume"
         public final String sessionDate;  // champ "date" du plan, "" si absent
         public final int exercises;
+        public final List<String> exerciseNames;  // noms des blocs du plan, dans l'ordre
 
-        Entry(String fileName, String label, String sessionDate, int exercises)
+        Entry(String fileName, String label, String sessionDate, List<String> exerciseNames)
         {
             this.fileName = fileName;
             this.label = label;
             this.sessionDate = sessionDate;
-            this.exercises = exercises;
+            this.exercises = exerciseNames.size();
+            this.exerciseNames = Collections.unmodifiableList(exerciseNames);
         }
 
         // "Cycle A - Volume · séance du 2026-12-11 · 9 exercice(s)\nSeance_Volume_CycleA_....json"
@@ -76,22 +87,91 @@ public final class PendingPlanRemoval
             String name = plan.get("fichier").getAsString();
             String label = "";
             String date = "";
-            int exercises = 0;
+            List<String> names = new ArrayList<String>();
             try
             {
                 JsonObject content = JsonParser.parseString(plan.get("contenu").getAsString()).getAsJsonObject();
                 label = string(content, "comment");
                 date = string(content, "date");
-                exercises = content.has("exercises") && content.get("exercises").isJsonArray()
-                        ? content.getAsJsonArray("exercises").size() : 0;
+                if (content.has("exercises") && content.get("exercises").isJsonArray())
+                {
+                    for (JsonElement e : content.getAsJsonArray("exercises"))
+                    {
+                        names.add(e.isJsonObject() ? string(e.getAsJsonObject(), "name") : "");
+                    }
+                }
             }
             catch (RuntimeException ignored)
             {
                 // Contenu illisible : le plan reste retirable, on montre seulement son nom.
+                names.clear();
             }
-            out.add(new Entry(name, label, date, exercises));
+            out.add(new Entry(name, label, date, names));
         }
         return out;
+    }
+
+    // Plans en attente de la seance de ce jour (champ "date"), du plus recent au plus ancien.
+    public static List<Entry> forDate(String plansText, String date)
+    {
+        List<Entry> out = new ArrayList<Entry>();
+        for (Entry e : list(plansText))
+        {
+            if (date.equals(e.sessionDate))
+            {
+                out.add(0, e);
+            }
+        }
+        return out;
+    }
+
+    // Lot M6a.3 : retraits du carnet pour ce plan, un par exercice du plan qui a des series
+    // prevues ce jour-la (daySets = series du jour du plan, sessionDate), avec ou sans serie a
+    // retirer (les series cochees gardees comptent dans le resume). Plan sans date ou
+    // illisible : aucun retrait.
+    public static List<PlannedSetReplacement.Result> carnetRemovals(List<WorkoutSet> daySets, Entry entry)
+    {
+        List<PlannedSetReplacement.Result> out = new ArrayList<PlannedSetReplacement.Result>();
+        if (entry.sessionDate.isEmpty())
+        {
+            return out;
+        }
+        List<String> seen = new ArrayList<String>();
+        for (String name : entry.exerciseNames)
+        {
+            if (name.isEmpty() || seen.contains(name))
+            {
+                continue;
+            }
+            seen.add(name);
+            PlannedSetReplacement.Result r = PlannedSetReplacement.compute(daySets, name, null, new ArrayList<ImportedSet>());
+            if (!r.planned.isEmpty())
+            {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    // Phrase de la confirmation pour le carnet.
+    public static String carnetSummary(List<PlannedSetReplacement.Result> removals, String date)
+    {
+        int removed = 0;
+        int kept = 0;
+        int exercises = 0;
+        for (PlannedSetReplacement.Result r : removals)
+        {
+            removed += r.removed.size();
+            kept += r.kept;
+            exercises += r.removed.isEmpty() ? 0 : 1;
+        }
+        if (removed == 0)
+        {
+            return "Carnet du " + date + " : aucune série prévue non cochée à retirer.";
+        }
+        return "Carnet du " + date + " : " + removed + " série(s) prévue(s) non cochée(s) retirée(s) ("
+                + exercises + " exercice(s))" + (kept > 0 ? ", " + kept + " série(s) cochée(s) gardée(s)" : "")
+                + ". Les séries ajoutées à la main restent.";
     }
 
     // Texte de plans_en_attente.json sans ce plan (meme mise en forme qu'EngineSession).

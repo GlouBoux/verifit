@@ -2448,6 +2448,12 @@ public class DataStorage {
                     group.getExerciseNames().set(group.getExerciseNames().indexOf(r.exercise), r.newExercise);
                 }
             }
+            // Lot M6a.2 : l'ancien garde des series cochees, le remplacant s'affiche juste apres
+            // lui (sinon il partait en fin de seance, apres les exercices suivants).
+            else if (oldLeft && order != null && order.contains(r.exercise) && !order.contains(r.newExercise))
+            {
+                order.add(order.indexOf(r.exercise) + 1, r.newExercise);
+            }
         }
 
         if (remaining.isEmpty())

@@ -27,6 +27,9 @@ import java.util.List;
  *   l'ordre du jour (echauffements, S1, S2...). Une position cochee garde l'ancienne serie ;
  *   une position non cochee prend la nouvelle serie de meme rang ; les nouvelles en trop sont
  *   ajoutees, les anciennes non cochees en trop sont retirees.
+ * - remplacant (autre nom, lot M6a.2) : pas de fusion ; series cochees de l'ancien gardees,
+ *   ses series prevues non cochees retirees, toutes les series du remplacant ajoutees.
+ * - une serie sautee (lot M6a.4) est gardee comme une serie cochee, sauf pour une annulation ;
  * - le plan en attente est reecrit avec la MEME fusion (planText) : il reflete exactement les
  *   series prevues du carnet, et le bilan (lot M5) compare au bon plan.
  *
@@ -101,11 +104,40 @@ public final class PlannedSetReplacement
         List<WorkoutSet> removed = new ArrayList<WorkoutSet>();
         List<ImportedSet> added = new ArrayList<ImportedSet>();
         int kept = 0;
+        // Lot M6a.4 : une serie sautee compte comme gardee, sauf pour une annulation (aucune
+        // nouvelle serie), qui retire tout ce qui n'est pas coche.
+        final boolean keepSkipped = !newSets.isEmpty();
+        if (!target.equals(exercise))
+        {
+            // Remplacant (lot M6a.2, 17/12/2026) : pas de fusion position par position, les
+            // series du remplacant ne correspondent a aucune de l'ancien exercice. Les series
+            // cochees de l'ancien restent, ses series prevues non cochees sortent, TOUTES les
+            // series du remplacant entrent (avant, des echauffements coches de l'ancien
+            // faisaient sauter les premieres series du remplacant dans le carnet, pas dans le plan).
+            for (int i = 0; i < planned.size(); i++)
+            {
+                if (planned.get(i).isCompleted() || (keepSkipped && planned.get(i).isSkipped()))
+                {
+                    slots.add(new Slot(true, i));
+                    kept++;
+                }
+                else
+                {
+                    removed.add(planned.get(i));
+                }
+            }
+            for (int i = 0; i < newSets.size(); i++)
+            {
+                slots.add(new Slot(false, i));
+                added.add(newSets.get(i));
+            }
+            return new Result(exercise, target, planned, new ArrayList<ImportedSet>(newSets), slots, removed, added, kept);
+        }
         int size = Math.max(planned.size(), newSets.size());
         for (int i = 0; i < size; i++)
         {
             WorkoutSet old = i < planned.size() ? planned.get(i) : null;
-            if (old != null && old.isCompleted())
+            if (old != null && (old.isCompleted() || (keepSkipped && old.isSkipped())))
             {
                 slots.add(new Slot(true, i));
                 kept++;

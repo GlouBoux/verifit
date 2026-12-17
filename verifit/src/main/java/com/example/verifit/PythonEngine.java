@@ -118,6 +118,43 @@ public final class PythonEngine
         return NextPr.parse(raw);
     }
 
+    // Lot M6a.2 : remplacants proposes par « Remplacer par… » (moteur_app.remplacants), pour
+    // l'exercice et le plan en attente du jour. N'ecrit rien. PyException si le calcul echoue ;
+    // IllegalArgumentException si le texte rendu est illisible.
+    public static ExerciseSubstitution.Candidates substitutes(Context context, EngineContent content,
+                                                              String planText, String exercise)
+    {
+        PyObject app = python(context).getModule("moteur_app");
+        String raw = app.callAttr("remplacants", content.text(EngineContent.DATA), planText, exercise).toString();
+        return ExerciseSubstitution.parseCandidates(raw);
+    }
+
+    // Lot M6a.2 : « Remplacer par… » (moteur_app.remplacer), memes entrees que nextPr (donnees
+    // avec l'assistance de l'app remise, journal des series pour la memoire d'echec, plan en
+    // attente du jour), plus le remplacant. N'ecrit rien.
+    public static ExerciseSubstitution.Result substitute(Context context, EngineContent content,
+                                                         Map<String, EngineSession.Assist> assistance, String planText,
+                                                         String exercise, String substitute, String reason, String timestamp)
+    {
+        String data = EngineSession.withAssistance(content.text(EngineContent.DATA), assistance);
+        PyObject app = python(context).getModule("moteur_app");
+        String raw = app.callAttr("remplacer", data, content.text(EngineContent.HISTORY), planText, exercise,
+                substitute, reason, timestamp).toString();
+        return ExerciseSubstitution.parse(raw);
+    }
+
+    // Lot M6a.5 : « Recalculer avec les séries faites » (moteur_app.recalculer), memes entrees que
+    // nextPr, plus les series cochees du jour de l'exercice (JSON [[reps, poids], ...]). N'ecrit rien.
+    public static SessionRecalc.Result recalc(Context context, EngineContent content, Map<String, EngineSession.Assist> assistance,
+                                              String planText, String exercise, String doneSetsJson, String timestamp)
+    {
+        String data = EngineSession.withAssistance(content.text(EngineContent.DATA), assistance);
+        PyObject app = python(context).getModule("moteur_app");
+        String raw = app.callAttr("recalculer", data, content.text(EngineContent.HISTORY), content.text(EngineContent.NEXT_PR),
+                planText, exercise, doneSetsJson, timestamp).toString();
+        return SessionRecalc.parse(raw);
+    }
+
     // Lot M5b.4 : suivi des plans en attente (moteur_app.suivi, equivalent de l'onglet Suivi_PR)
     // avec les PR enregistres de l'app. N'ecrit rien. IOException (message affichable) si les
     // donnees n'ont pas rm_max ; PyException si le calcul echoue ; IllegalArgumentException si

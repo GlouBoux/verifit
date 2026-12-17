@@ -141,6 +141,23 @@ public class PlannedSetReplacementTest
         assertEquals(Arrays.asList(PULL, PELICAN), d.getExerciseOrder());
     }
 
+    // Lot M6a.2 (17/12/2026) : avant, les 2 echauffements coches du Pelican faisaient sauter les
+    // 2 premieres series du remplacant dans le carnet (fusion par position), pas dans le plan.
+    @Test
+    public void remplacantApresSeriesFaites_toutesSesSeriesEntrent()
+    {
+        WorkoutDay d = session();
+        List<ImportedSet> pull = sets(6, 30, 4, 40, 10, 55);
+        PlannedSetReplacement.Result r = PlannedSetReplacement.compute(d.getSets(), PELICAN, PULL, pull);
+        assertEquals(2, r.kept);
+        assertEquals(3, r.removed.size());
+        assertEquals(3, r.added.size());
+        storage(d).applyPlannedSetReplacement(DATE, r, "Back");
+        assertEquals(Arrays.asList(PELICAN + " 6x30.0 ✓", PELICAN + " 4x40.0 ✓", PULL + " 6x30.0", PULL + " 4x40.0",
+                PULL + " 10x55.0", ROW + " 8x60.0"), describe(d));
+        assertEquals(Arrays.asList(PELICAN, PULL, ROW), d.getExerciseOrder());
+    }
+
     @Test
     public void remplacantInconnu_creeAvecSaCategorie()
     {

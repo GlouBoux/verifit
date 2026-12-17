@@ -152,3 +152,17 @@ Newest first. A forced re-import adds a new entry with `forced: true`. `fileName
 when the JSON was shared as text. Times are the phone's local time. There is no `days`
 key on purpose: `sync_fitengine_to_excel.py` (`looks_like_fitengine_export`) can never mistake
 this file for the workout export.
+
+## Fields added by the app to a pending plan (in-session engine actions, M6a)
+
+Only in the app's `plans_en_attente.json` (the copy of the plan that the end-of-session
+report compares against), never in a file produced by the PC. The importer ignores them.
+
+- `sets[].sautee` (lot M6a.4, 17/12/2026): reason of a planned set skipped during the
+  session, one of `fatigue`, `pas_le_jour`, `douleur`, `objectif_depasse`
+  (`PlannedSetSkip.REASONS`, `SKIP_REASONS` in Coaching `moteur/fin_de_seance.py`). The
+  engine reports the set as `sautee` and counts it as done for the plan to leave the
+  pending list.
+- `exercises[].recalcul_en_seance` (lot M6a.5, 17/12/2026): list of
+  `{"timestamp", "series": [[reps, weight], ...]}`, one entry per « Recalculer avec les
+  séries faites ». Trace only, not read by the engine.

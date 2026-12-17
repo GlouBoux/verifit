@@ -237,7 +237,8 @@ public final class EnginePlanTracking
         boolean battu = "battu".equals(statut);
         Integer attempt = integerOrNull(row, "tentative_reps");
         boolean failed = !battu && attempt != null;
-        String symbol = battu ? "✓" : failed ? "✗" : "·";
+        boolean skipped = "sautee".equals(statut);
+        String symbol = battu ? "✓" : failed ? "✗" : skipped ? "↷" : "·";
 
         StringBuilder s = new StringBuilder();
         s.append("  ").append(symbol).append(' ').append(str(row, "serie")).append(" RM ")
@@ -261,6 +262,10 @@ public final class EnginePlanTracking
         if (battu && bool(row, "battu_par_filet"))
         {
             parts.add("rattrapé par le filet (tenu " + attempt + unit + ")");
+        }
+        else if (skipped)
+        {
+            parts.add("sautée en séance (" + PlannedSetSkip.label(str(row, "sautee")) + ")");
         }
         else if (failed)
         {

@@ -1550,6 +1550,24 @@ public class AddExerciseActivity extends AppCompatActivity {
         {
             nextPr.setVisible(NextPrFlow.enabled());
         }
+        // Lot M6a.2 : « Remplacer par… », meme condition.
+        MenuItem substitute = menu.findItem(R.id.substitute_exercise);
+        if (substitute != null)
+        {
+            substitute.setVisible(ExerciseSubstitutionFlow.enabled());
+        }
+        // Lot M6a.5 : « Recalculer avec les séries faites », meme condition.
+        MenuItem recalc = menu.findItem(R.id.recalc_session);
+        if (recalc != null)
+        {
+            recalc.setVisible(SessionRecalcFlow.enabled());
+        }
+        // Lot M6a.4 : « Sauter une série… », meme condition.
+        MenuItem skip = menu.findItem(R.id.skip_set);
+        if (skip != null)
+        {
+            skip.setVisible(SkipSetFlow.enabled());
+        }
 
         return super.onCreateOptionsMenu(menu);
     }
@@ -1670,6 +1688,43 @@ public class AddExerciseActivity extends AppCompatActivity {
         else if(item.getItemId() == R.id.next_pr)
         {
             NextPrFlow.start(this, exercise_name, MainActivity.dateSelected, () -> {
+                cancelEditSet();
+                updateTodaysExercises();
+            });
+            return true;
+        }
+
+        // Lot M6a.2 (17/12/2026) : remplacer l'exercice par un autre, calcule par le moteur
+        // (voir ExerciseSubstitutionFlow). Ensuite l'ecran du remplacant s'ouvre a la place de
+        // celui-ci (les series cochees de l'ancien restent dans la seance).
+        else if(item.getItemId() == R.id.substitute_exercise)
+        {
+            ExerciseSubstitutionFlow.start(this, exercise_name, MainActivity.dateSelected, substitute -> {
+                cancelEditSet();
+                Intent in = new Intent(AddExerciseActivity.this, AddExerciseActivity.class);
+                in.putExtra("exercise", substitute);
+                startActivity(in);
+                finish();
+            });
+            return true;
+        }
+
+        // Lot M6a.5 (17/12/2026) : series restantes recalculees avec les series deja faites comme
+        // records provisoires (voir SessionRecalcFlow). Meme rafraichissement que Next PR.
+        else if(item.getItemId() == R.id.recalc_session)
+        {
+            SessionRecalcFlow.start(this, exercise_name, MainActivity.dateSelected, () -> {
+                cancelEditSet();
+                updateTodaysExercises();
+            });
+            return true;
+        }
+
+        // Lot M6a.4 (17/12/2026) : sauter (ou reprendre) une serie prevue non cochee, avec une
+        // raison (voir SkipSetFlow). Meme rafraichissement que Next PR.
+        else if(item.getItemId() == R.id.skip_set)
+        {
+            SkipSetFlow.start(this, exercise_name, MainActivity.dateSelected, () -> {
                 cancelEditSet();
                 updateTodaysExercises();
             });

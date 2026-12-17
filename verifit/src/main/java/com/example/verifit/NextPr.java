@@ -57,7 +57,7 @@ public final class NextPr
         List<Candidate> out = new ArrayList<Candidate>();
         for (WorkoutSet s : daySets)
         {
-            if (exercise.equals(s.getExerciseName()) && s.hasPlannedValues() && !s.isCompleted()
+            if (exercise.equals(s.getExerciseName()) && s.hasPlannedValues() && !s.isCompleted() && !s.isSkipped()
                     && !WARMUP.equals(s.getPlanComment().trim()))
             {
                 out.add(new Candidate(s));

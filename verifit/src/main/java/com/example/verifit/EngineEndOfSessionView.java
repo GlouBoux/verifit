@@ -234,6 +234,10 @@ public final class EngineEndOfSessionView
         {
             return serie + " ✓ " + target + (bool(row, "battu_par_filet") && tried ? ", filet (tenu " + attempt.getAsInt() + ")" : "");
         }
+        if ("sautee".equals(statut))
+        {
+            return serie + " ↷ " + target + ", sautée (" + PlannedSetSkip.label(str(row, "sautee")) + ")";
+        }
         if (tried)
         {
             return serie + " ✗ " + target + ", tenu " + attempt.getAsInt() + unit;
