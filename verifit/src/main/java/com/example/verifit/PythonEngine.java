@@ -103,6 +103,21 @@ public final class PythonEngine
         return EnginePrHistory.parseCancellation(raw);
     }
 
+    // Lot M6a.1 : « Proposer un autre RM » (moteur_app.next_pr), a partir du contenu du moteur deja
+    // charge par l'appelant (garde pour verifier a l'ecriture que rien n'a change), des donnees avec
+    // l'assistance de l'app remise (comme generate), du texte du plan en attente du jour, de
+    // l'exercice, du RM rejete, de la raison (ou null) et de l'horodatage. N'ecrit rien.
+    // PyException si le calcul echoue ; IllegalArgumentException si le texte rendu est illisible.
+    public static NextPr.Result nextPr(Context context, EngineContent content, Map<String, EngineSession.Assist> assistance,
+                                       String planText, String exercise, int rm, String reason, String timestamp)
+    {
+        String data = EngineSession.withAssistance(content.text(EngineContent.DATA), assistance);
+        PyObject app = python(context).getModule("moteur_app");
+        String raw = app.callAttr("next_pr", data, content.text(EngineContent.HISTORY), content.text(EngineContent.NEXT_PR),
+                planText, exercise, rm, reason, timestamp).toString();
+        return NextPr.parse(raw);
+    }
+
     // Lot M5b.4 : suivi des plans en attente (moteur_app.suivi, equivalent de l'onglet Suivi_PR)
     // avec les PR enregistres de l'app. N'ecrit rien. IOException (message affichable) si les
     // donnees n'ont pas rm_max ; PyException si le calcul echoue ; IllegalArgumentException si

@@ -269,7 +269,7 @@ final class GenerateSessionFlow
     }
 
     // Assistance de chaque exercice de l'app qui en a une (decision 5 du lot M3).
-    private static Map<String, EngineSession.Assist> assistance(DataStorage ds)
+    static Map<String, EngineSession.Assist> assistance(DataStorage ds)
     {
         HashMap<String, EngineSession.Assist> map = new HashMap<String, EngineSession.Assist>();
         for (Exercise e : ds.getKnownExercises())

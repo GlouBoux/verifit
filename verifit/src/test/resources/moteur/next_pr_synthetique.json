@@ -1,0 +1,45 @@
+{
+ "plan": "{\n  \"comment\": \"Cycle A - Force\",\n  \"exercises\": [\n    {\n      \"name\": \"Squat\",\n      \"sets\": [\n        {\n          \"weight\": 70.5,\n          \"reps\": 3,\n          \"comment\": \"Échauffement\"\n        },\n        {\n          \"weight\": 85.5,\n          \"reps\": 2,\n          \"comment\": \"Échauffement\"\n        },\n        {\n          \"weight\": 100.5,\n          \"reps\": 6,\n          \"comment\": \"Record visé — nouveau PR estimé +10.5 kg (+11.7 %) vs 90.0 kg — théorique 100.5 kg — filet 1 rep\"\n        },\n        {\n          \"weight\": 91.0,\n          \"reps\": 8,\n          \"comment\": \"Record visé — nouveau PR estimé +6.0 kg (+7.1 %) vs 85.0 kg — théorique 94.7 kg — filet 1 rep\"\n        },\n        {\n          \"weight\": 83.5,\n          \"reps\": 10,\n          \"comment\": \"Record visé — nouveau PR estimé +5.5 kg (+7.1 %) vs 78.0 kg — théorique 89.7 kg — filet 1 rep\"\n        }\n      ]\n    },\n    {\n      \"name\": \"Row\",\n      \"sets\": [\n        {\n          \"weight\": 51.0,\n          \"reps\": 3,\n          \"comment\": \"Échauffement\"\n        },\n        {\n          \"weight\": 62.0,\n          \"reps\": 2,\n          \"comment\": \"Échauffement\"\n        },\n        {\n          \"weight\": 73.0,\n          \"reps\": 2,\n          \"comment\": \"Record visé — aucun historique à ce RM — charge théorique 72.9 kg — filet 1 rep\"\n        },\n        {\n          \"weight\": 60.5,\n          \"reps\": 5,\n          \"comment\": \"Record visé — aucun historique à ce RM — charge théorique 65.7 kg — filet 2 reps\"\n        }\n      ]\n    }\n  ],\n  \"date\": \"2026-12-17\"\n}",
+ "rm_rejete": 6,
+ "sortie": {
+  "exercice": "Squat",
+  "cycle": "A",
+  "type_seance": "Force",
+  "rm_exclus": [
+   6
+  ],
+  "bloc": {
+   "name": "Squat",
+   "sets": [
+    {
+     "weight": 72.5,
+     "reps": 3,
+     "comment": "Échauffement"
+    },
+    {
+     "weight": 88.0,
+     "reps": 2,
+     "comment": "Échauffement"
+    },
+    {
+     "weight": 103.5,
+     "reps": 5,
+     "comment": "Record visé — nouveau PR estimé +3.5 kg (+3.5 %) vs 100.0 kg — théorique 103.7 kg — filet 0"
+    },
+    {
+     "weight": 93.5,
+     "reps": 7,
+     "comment": "Record visé — aucun historique à ce RM — charge théorique 97.5 kg — filet 1 rep"
+    },
+    {
+     "weight": 85.5,
+     "reps": 9,
+     "comment": "Record visé — aucun historique à ce RM — charge théorique 92.1 kg — filet 1 rep"
+    }
+   ]
+  },
+  "avertissements": [],
+  "journal": "{\"timestamp\": \"2026-12-17T18:00:00\", \"cycle\": \"A\", \"type_seance\": \"Force\", \"exercise\": \"Squat\", \"excluded_rms\": [6], \"new_selection\": [{\"rm\": 5, \"charge\": 103.5, \"method\": \"Record visé — nouveau PR estimé +3.5 kg (+3.5 %) vs 100.0 kg — théorique 103.7 kg — filet 0\"}, {\"rm\": 7, \"charge\": 93.5, \"method\": \"Record visé — aucun historique à ce RM — charge théorique 97.5 kg — filet 1 rep\"}, {\"rm\": 9, \"charge\": 85.5, \"method\": \"Record visé — aucun historique à ce RM — charge théorique 92.1 kg — filet 1 rep\"}], \"reason\": \"hors de portée\"}\n",
+  "calcul_ms": 4.5
+ }
+}

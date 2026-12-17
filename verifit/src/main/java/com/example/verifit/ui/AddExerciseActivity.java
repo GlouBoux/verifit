@@ -1543,6 +1543,14 @@ public class AddExerciseActivity extends AppCompatActivity {
             }
         }
 
+        // Lot M6a.1 : « Proposer un autre RM », seulement dans les builds ou les actions du
+        // moteur en seance sont actives (BuildConfig.ENGINE_IN_SESSION).
+        MenuItem nextPr = menu.findItem(R.id.next_pr);
+        if (nextPr != null)
+        {
+            nextPr.setVisible(NextPrFlow.enabled());
+        }
+
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -1653,6 +1661,19 @@ public class AddExerciseActivity extends AppCompatActivity {
         else if(item.getItemId() == R.id.duplicate_exercise)
         {
             showDuplicateExerciseDialog();
+        }
+
+        // Lot M6a.1 (17/12/2026) : rejeter le RM d'une serie prevue non cochee, le moteur
+        // recalcule l'exercice (voir NextPrFlow). Apres remplacement, la serie selectionnee
+        // n'existe plus (ou a change) : on sort du mode edition, sinon les champs gardent
+        // les anciennes valeurs et « Update » les reecrirait (essai du 17/12/2026).
+        else if(item.getItemId() == R.id.next_pr)
+        {
+            NextPrFlow.start(this, exercise_name, MainActivity.dateSelected, () -> {
+                cancelEditSet();
+                updateTodaysExercises();
+            });
+            return true;
         }
 
         return super.onOptionsItemSelected(item);

@@ -36,6 +36,15 @@
         app:iconTint="@color/cardview_light_background">
     </item>
 
+    <!-- Lot M6a.1 (17/12/2026) : « Next PR » pendant la seance (ui/NextPrFlow). Visible
+         seulement quand BuildConfig.ENGINE_IN_SESSION est vrai (variante dev pour l'instant),
+         voir AddExerciseActivity.onCreateOptionsMenu(). -->
+    <item
+        android:id="@+id/next_pr"
+        android:title="Proposer un autre RM"
+        app:showAsAction="never">
+    </item>
+
     <item
         android:id="@+id/history"
         android:icon="@drawable/ic_settings_backup_restore_24px"
