@@ -1569,6 +1569,16 @@ public class AddExerciseActivity extends AppCompatActivity {
             skip.setVisible(SkipSetFlow.enabled());
         }
 
+        // Lot M6b : « Réglages moteur » et « PR du moteur », variante dev seulement.
+        for (int id : new int[] { R.id.engine_exercise_settings, R.id.engine_exercise_pr })
+        {
+            MenuItem engineItem = menu.findItem(id);
+            if (engineItem != null)
+            {
+                engineItem.setVisible(com.example.verifit.BuildConfig.ENGINE_SETTINGS);
+            }
+        }
+
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -1685,6 +1695,14 @@ public class AddExerciseActivity extends AppCompatActivity {
         // recalcule l'exercice (voir NextPrFlow). Apres remplacement, la serie selectionnee
         // n'existe plus (ou a change) : on sort du mode edition, sinon les champs gardent
         // les anciennes valeurs et « Update » les reecrirait (essai du 17/12/2026).
+        else if(item.getItemId() == R.id.engine_exercise_settings || item.getItemId() == R.id.engine_exercise_pr)
+        {
+            startActivity(EngineSettingsActivity.intent(this,
+                    item.getItemId() == R.id.engine_exercise_pr ? EngineSettingsActivity.PR : EngineSettingsActivity.EXERCISE,
+                    exercise_name));
+            return true;
+        }
+
         else if(item.getItemId() == R.id.next_pr)
         {
             NextPrFlow.start(this, exercise_name, MainActivity.dateSelected, () -> {

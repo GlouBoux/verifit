@@ -67,6 +67,20 @@
         app:showAsAction="never">
     </item>
 
+    <!-- Lot M6b (17/12/2026) : reglages moteur et tableau de PR de l'exercice
+         (ui/EngineSettingsActivity). Visibles seulement si BuildConfig.ENGINE_SETTINGS. -->
+    <item
+        android:id="@+id/engine_exercise_settings"
+        android:title="Réglages moteur"
+        app:showAsAction="never">
+    </item>
+
+    <item
+        android:id="@+id/engine_exercise_pr"
+        android:title="PR du moteur"
+        app:showAsAction="never">
+    </item>
+
     <item
         android:id="@+id/history"
         android:icon="@drawable/ic_settings_backup_restore_24px"

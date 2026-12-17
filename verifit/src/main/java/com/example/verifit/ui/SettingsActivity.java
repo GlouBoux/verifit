@@ -73,6 +73,14 @@ public class SettingsActivity extends AppCompatActivity {
 
             // Lot M5b.2 : bilan de fin de seance, visible seulement la ou il est actif
             // (variante de test pendant le developpement, voir build.gradle).
+            for (String settingsKey : new String[] { "cyclesmoteur", "groupesmoteur", "disquesmoteur" })
+            {
+                Preference settingsPreference = findPreference(settingsKey);
+                if (settingsPreference != null)
+                {
+                    settingsPreference.setVisible(BuildConfig.ENGINE_SETTINGS);
+                }
+            }
             Preference bilanPreference = findPreference("bilanmoteur");
             if (bilanPreference != null) {
                 bilanPreference.setVisible(EndOfSessionFlow.enabled());
@@ -199,6 +207,19 @@ public class SettingsActivity extends AppCompatActivity {
             else if (key.equals("importmoteur"))
             {
                 EngineImportFlow.openPicker(this);
+            }
+            // Lot M6b : ecrans de reglage du moteur.
+            else if (key.equals("cyclesmoteur"))
+            {
+                startActivity(EngineSettingsActivity.intent(getActivity(), EngineSettingsActivity.CYCLES, null));
+            }
+            else if (key.equals("groupesmoteur"))
+            {
+                startActivity(EngineSettingsActivity.intent(getActivity(), EngineSettingsActivity.GROUPS, null));
+            }
+            else if (key.equals("disquesmoteur"))
+            {
+                startActivity(EngineSettingsActivity.intent(getActivity(), EngineSettingsActivity.PLATES, null));
             }
             else if (key.equals("donneesmoteur"))
             {

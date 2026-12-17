@@ -1,0 +1,128 @@
+{
+ "donnees": {
+  "version": 1,
+  "exercices": [
+   {
+    "nom": "Row",
+    "nom_app": "Row",
+    "onglet": "Row",
+    "onglet_excel": "Row",
+    "is_hold": false,
+    "e1rm_fenetre_reps": null,
+    "charge_min_kg": null,
+    "groupe_remplacement": null,
+    "charge_ref_kg": null,
+    "assist_par_cote": false,
+    "barre_base_kg": null,
+    "pr": [
+     [
+      3,
+      80.0
+     ],
+     [
+      8,
+      60.0
+     ]
+    ],
+    "rm_max": 20
+   }
+  ],
+  "cycles": {
+   "A": [
+    "Row"
+   ]
+  },
+  "disques_par_cote": [
+   20
+  ]
+ },
+ "saisie": {
+  "version": 1,
+  "exercice": "Row",
+  "changements": [
+   {
+    "rm": 5,
+    "ancien": null,
+    "nouveau": 85.0,
+    "saisi": true
+   },
+   {
+    "rm": 4,
+    "ancien": null,
+    "nouveau": 85.0,
+    "saisi": false
+   },
+   {
+    "rm": 3,
+    "ancien": 80.0,
+    "nouveau": 85.0,
+    "saisi": false
+   },
+   {
+    "rm": 2,
+    "ancien": null,
+    "nouveau": 85.0,
+    "saisi": false
+   },
+   {
+    "rm": 1,
+    "ancien": null,
+    "nouveau": 85.0,
+    "saisi": false
+   }
+  ],
+  "donnees_apres": "{\n \"version\": 1,\n \"exercices\": [\n  {\n   \"nom\": \"Row\",\n   \"nom_app\": \"Row\",\n   \"onglet\": \"Row\",\n   \"onglet_excel\": \"Row\",\n   \"is_hold\": false,\n   \"e1rm_fenetre_reps\": null,\n   \"charge_min_kg\": null,\n   \"groupe_remplacement\": null,\n   \"charge_ref_kg\": null,\n   \"assist_par_cote\": false,\n   \"barre_base_kg\": null,\n   \"pr\": [\n    [1, 85.0],\n    [2, 85.0],\n    [3, 85.0],\n    [4, 85.0],\n    [5, 85.0],\n    [8, 60.0]\n   ],\n   \"rm_max\": 20\n  }\n ],\n \"cycles\": {\n  \"A\": [\n   \"Row\"\n  ]\n },\n \"disques_par_cote\": [20]\n}\n",
+  "historique_pr": [
+   "{\"timestamp\": \"2026-12-17T16:00:00\", \"bilan\": \"2026-12-17T16:00:00\", \"origine\": \"manuel\", \"exercice\": \"Row\", \"rm\": 5, \"ancien_kg\": null, \"nouveau_kg\": 85.0, \"saisi\": true}\n",
+   "{\"timestamp\": \"2026-12-17T16:00:00\", \"bilan\": \"2026-12-17T16:00:00\", \"origine\": \"manuel\", \"exercice\": \"Row\", \"rm\": 4, \"ancien_kg\": null, \"nouveau_kg\": 85.0, \"saisi\": false}\n",
+   "{\"timestamp\": \"2026-12-17T16:00:00\", \"bilan\": \"2026-12-17T16:00:00\", \"origine\": \"manuel\", \"exercice\": \"Row\", \"rm\": 3, \"ancien_kg\": 80.0, \"nouveau_kg\": 85.0, \"saisi\": false}\n",
+   "{\"timestamp\": \"2026-12-17T16:00:00\", \"bilan\": \"2026-12-17T16:00:00\", \"origine\": \"manuel\", \"exercice\": \"Row\", \"rm\": 2, \"ancien_kg\": null, \"nouveau_kg\": 85.0, \"saisi\": false}\n",
+   "{\"timestamp\": \"2026-12-17T16:00:00\", \"bilan\": \"2026-12-17T16:00:00\", \"origine\": \"manuel\", \"exercice\": \"Row\", \"rm\": 1, \"ancien_kg\": null, \"nouveau_kg\": 85.0, \"saisi\": false}\n"
+  ],
+  "avertissements": []
+ },
+ "annulation": {
+  "version": 1,
+  "exercice": "Row",
+  "bilan": "2026-12-17T16:00:00",
+  "changements": [
+   {
+    "rm": 5,
+    "actuel": 85.0,
+    "remis": null
+   },
+   {
+    "rm": 4,
+    "actuel": 85.0,
+    "remis": null
+   },
+   {
+    "rm": 3,
+    "actuel": 85.0,
+    "remis": 80.0
+   },
+   {
+    "rm": 2,
+    "actuel": 85.0,
+    "remis": null
+   },
+   {
+    "rm": 1,
+    "actuel": 85.0,
+    "remis": null
+   }
+  ],
+  "donnees_apres": "{\n \"version\": 1,\n \"exercices\": [\n  {\n   \"nom\": \"Row\",\n   \"nom_app\": \"Row\",\n   \"onglet\": \"Row\",\n   \"onglet_excel\": \"Row\",\n   \"is_hold\": false,\n   \"e1rm_fenetre_reps\": null,\n   \"charge_min_kg\": null,\n   \"groupe_remplacement\": null,\n   \"charge_ref_kg\": null,\n   \"assist_par_cote\": false,\n   \"barre_base_kg\": null,\n   \"pr\": [\n    [3, 80.0],\n    [8, 60.0]\n   ],\n   \"rm_max\": 20\n  }\n ],\n \"cycles\": {\n  \"A\": [\n   \"Row\"\n  ]\n },\n \"disques_par_cote\": [20]\n}\n",
+  "historique_pr": [
+   "{\"timestamp\": \"2026-12-17T16:05:00\", \"bilan\": \"2026-12-17T16:05:00\", \"origine\": \"annulation\", \"annule\": \"2026-12-17T16:00:00\", \"exercice\": \"Row\", \"rm\": 5, \"ancien_kg\": 85.0, \"nouveau_kg\": null}\n",
+   "{\"timestamp\": \"2026-12-17T16:05:00\", \"bilan\": \"2026-12-17T16:05:00\", \"origine\": \"annulation\", \"annule\": \"2026-12-17T16:00:00\", \"exercice\": \"Row\", \"rm\": 4, \"ancien_kg\": 85.0, \"nouveau_kg\": null}\n",
+   "{\"timestamp\": \"2026-12-17T16:05:00\", \"bilan\": \"2026-12-17T16:05:00\", \"origine\": \"annulation\", \"annule\": \"2026-12-17T16:00:00\", \"exercice\": \"Row\", \"rm\": 3, \"ancien_kg\": 85.0, \"nouveau_kg\": 80.0}\n",
+   "{\"timestamp\": \"2026-12-17T16:05:00\", \"bilan\": \"2026-12-17T16:05:00\", \"origine\": \"annulation\", \"annule\": \"2026-12-17T16:00:00\", \"exercice\": \"Row\", \"rm\": 2, \"ancien_kg\": 85.0, \"nouveau_kg\": null}\n",
+   "{\"timestamp\": \"2026-12-17T16:05:00\", \"bilan\": \"2026-12-17T16:05:00\", \"origine\": \"annulation\", \"annule\": \"2026-12-17T16:00:00\", \"exercice\": \"Row\", \"rm\": 1, \"ancien_kg\": 85.0, \"nouveau_kg\": null}\n"
+  ],
+  "journal": "",
+  "lignes_corrigees": 0,
+  "plans_remis": [],
+  "avertissements": []
+ }
+}

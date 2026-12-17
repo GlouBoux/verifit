@@ -403,6 +403,24 @@ public final class EngineImport
                 new ArrayList<String>(excluded), new ArrayList<String>(warnings), newTotals);
     }
 
+    // Lot M6b : meme import, avec les modifications faites dans l'app gardees (voir
+    // EngineAppChanges). Les totaux des donnees suivent, pour que verify() reste exact.
+    public EngineImport withAppChanges(EngineAppChanges.Plan plan)
+    {
+        if (plan.isEmpty())
+        {
+            return this;
+        }
+        LinkedHashMap<String, String> files = new LinkedHashMap<String, String>(content.texts());
+        files.put(EngineContent.DATA, plan.mergedData);
+        EngineContent merged = EngineContent.of(files);
+        LinkedHashMap<String, Integer> newTotals = new LinkedHashMap<String, Integer>(totals);
+        newTotals.put(EngineContent.DATA, merged.count(EngineContent.DATA));
+        newTotals.put(TOTAL_PR_ROWS, merged.prRows());
+        return new EngineImport(exportedAt, source, merged, new ArrayList<Assistance>(assistance),
+                new ArrayList<String>(excluded), new ArrayList<String>(warnings), newTotals);
+    }
+
     // Texte ajoute au dialogue de confirmation (vide si l'import ne retire aucun plan de l'app).
     public static String droppedSummary(List<DroppedPlan> dropped)
     {

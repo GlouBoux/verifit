@@ -103,6 +103,18 @@ public final class PythonEngine
         return EnginePrHistory.parseCancellation(raw);
     }
 
+    // Lot M6b : saisie ou correction d'un PR a la main (moteur_app.saisir_pr : cascade, plancher,
+    // avertissements). `weightKg` null : vider la case. N'ecrit rien. PyException avec un message
+    // lisible si la saisie est refusee ; IllegalArgumentException si le texte rendu est illisible.
+    public static EnginePrEntry savePr(Context context, EngineContent content, String exportJson,
+                                       String exercise, int rm, Double weightKg, String timestamp)
+    {
+        PyObject app = python(context).getModule("moteur_app");
+        String raw = app.callAttr("saisir_pr", content.text(EngineContent.DATA), content.text(EngineContent.PR_HISTORY),
+                exportJson, exercise, rm, weightKg == null ? "null" : Double.toString(weightKg), timestamp).toString();
+        return EnginePrEntry.parse(raw);
+    }
+
     // Lot M6a.1 : « Proposer un autre RM » (moteur_app.next_pr), a partir du contenu du moteur deja
     // charge par l'appelant (garde pour verifier a l'ecriture que rien n'a change), des donnees avec
     // l'assistance de l'app remise (comme generate), du texte du plan en attente du jour, de

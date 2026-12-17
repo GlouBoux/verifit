@@ -18,6 +18,7 @@ import com.example.verifit.CrashLog;
 import com.example.verifit.DataStorage;
 import com.example.verifit.EngineContent;
 import com.example.verifit.EngineEndOfSession;
+import com.example.verifit.EngineAppChanges;
 import com.example.verifit.EngineImport;
 import com.example.verifit.EnginePrHistory;
 import com.example.verifit.EngineRepository;
@@ -132,12 +133,12 @@ public final class EngineImportFlow
         // boutons longs sont empiles par Android et sortent de l'ecran (essai du 10/12/2026).
         if (EngineImport.anyKeepable(dropped))
         {
-            builder.setPositiveButton("Garder", (d, which) -> apply(fragment, activity, imp, preview, sourceName, true))
-                    .setNeutralButton("Retirer", (d, which) -> apply(fragment, activity, imp, preview, sourceName, false));
+            builder.setPositiveButton("Garder", (d, which) -> askAppChanges(fragment, activity, imp, preview, sourceName, true))
+                    .setNeutralButton("Retirer", (d, which) -> askAppChanges(fragment, activity, imp, preview, sourceName, false));
         }
         else
         {
-            builder.setPositiveButton("Importer", (d, which) -> apply(fragment, activity, imp, preview, sourceName, false));
+            builder.setPositiveButton("Importer", (d, which) -> askAppChanges(fragment, activity, imp, preview, sourceName, false));
         }
         AlertDialog dialog = builder
                 .setNegativeButton("Annuler", null)
@@ -149,8 +150,49 @@ public final class EngineImportFlow
         }
     }
 
+    // Lot M6b (decision de Romain du 17/12/2026) : ce qui a ete change dans l'app et que
+    // l'import remplacerait est liste, « Garder » par defaut.
+    private static void askAppChanges(final Fragment fragment, final Activity activity, final EngineImport imp,
+                                      final EngineImport.Preview preview, final String sourceName, final boolean keepAppPlans)
+    {
+        EngineStorage.Loaded current = EngineRepository.get(activity);
+        EngineAppChanges.Plan changes = null;
+        if (current.status == EngineStorage.Status.OK)
+        {
+            try
+            {
+                changes = EngineAppChanges.plan(current.content, imp.content);
+            }
+            catch (RuntimeException e)
+            {
+                CrashLog.record("import_moteur_modifs", e);
+                message(activity, "Import annulé", "Les modifications faites dans l'app n'ont pas pu être comparées ("
+                        + e.getMessage() + ").\n\nLes données de l'app n'ont pas été modifiées.");
+                return;
+            }
+        }
+        if (changes == null || changes.isEmpty())
+        {
+            apply(fragment, activity, imp, preview, sourceName, keepAppPlans, false);
+            return;
+        }
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("Modifications faites dans l'app")
+                .setMessage(EngineAppChanges.summary(changes))
+                .setPositiveButton("Garder", (d, which) -> apply(fragment, activity, imp, preview, sourceName, keepAppPlans, true))
+                .setNeutralButton("Retirer", (d, which) -> apply(fragment, activity, imp, preview, sourceName, keepAppPlans, false))
+                .setNegativeButton("Annuler", null)
+                .show();
+        Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (ok != null)
+        {
+            ok.setFilterTouchesWhenObscured(true);
+        }
+    }
+
     private static void apply(final Fragment fragment, final Activity activity, final EngineImport imported,
-                              final EngineImport.Preview preview, final String sourceName, final boolean keepAppPlans)
+                              final EngineImport.Preview preview, final String sourceName, final boolean keepAppPlans,
+                              final boolean keepAppChanges)
     {
         final Context appContext = activity.getApplicationContext();
         // Copie de l'etat actuel (seances, exercices et donnees du moteur) avant de remplacer.
@@ -176,6 +218,23 @@ public final class EngineImportFlow
                         keptPlans += d.keepable ? 1 : 0;
                     }
                 }
+                // Lot M6b : modifications de l'app gardees, ou abandonnees (la trace le note, pour
+                // ne pas les reproposer au prochain import). Recalcule ici, juste avant l'ecriture.
+                String dropLine = "";
+                int keptChanges = 0;
+                if (current.status == EngineStorage.Status.OK)
+                {
+                    EngineAppChanges.Plan changes = EngineAppChanges.plan(current.content, imp.content);
+                    if (keepAppChanges)
+                    {
+                        imp = imp.withAppChanges(changes);
+                        keptChanges = changes.items.size();
+                    }
+                    else if (!changes.isEmpty())
+                    {
+                        dropLine = EngineAppChanges.dropLine(EngineEndOfSession.timestamp(new Date()));
+                    }
+                }
                 String prHistory = "";
                 int traced = 0;
                 if (current.status == EngineStorage.Status.OK)
@@ -187,6 +246,7 @@ public final class EngineImportFlow
                     {
                         s.append(line);
                     }
+                    s.append(dropLine);
                     prHistory = s.toString();
                     traced = lines.size();
                 }
@@ -201,7 +261,9 @@ public final class EngineImportFlow
                 else
                 {
                     ok = true;
-                    result = "Import fait et vérifié (relu sur le téléphone, totaux identiques à ceux du PC) :\n"
+                    result = (keptChanges > 0
+                            ? "Import fait et vérifié (relu sur le téléphone ; " + keptChanges + " modification(s) de l'app gardée(s)) :\n"
+                            : "Import fait et vérifié (relu sur le téléphone, totaux identiques à ceux du PC) :\n")
                             + loaded.content.count(EngineContent.DATA) + " exercices, " + loaded.content.prRows() + " lignes de PR, "
                             + loaded.content.count(EngineContent.HISTORY) + " lignes d'historique, "
                             + loaded.content.count(EngineContent.PLANS) + " plan(s) en attente"

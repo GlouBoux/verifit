@@ -17,7 +17,7 @@ Fork personnel (`GlouBoux/verifit`, branche active `feature/fitnotes-parity`) de
 Faire converger l'app vers les habitudes de suivi que Romain avait sur FitNotes (commentaire par série, historique de PR par nombre de reps précis, timer de repos fiable, etc.), plus l'intégration du générateur de séances `workout_engine.py` (projet **Coaching**, voir son propre `CLAUDE.md`).
 
 - **Fait** : parité fonctionnelle Vagues 1 à 4 ; reskin visuel Light vers FitNotes (Vague IHM, IHM-1 à IHM-6, septembre 2026, sans tiroir de navigation latéral : un écran par exercice, choix de Romain) ; Dark mode entamé ensuite (thème `DayNight`, voir `fitnotes-migration-plan.md`) ; suppression du mode en ligne (lots B.1 et B.2, 29/09/2026).
-- **Chantier actuel** : le moteur Coaching embarqué dans l'app (Chaquopy), lots M0 à M7. Au 14/12/2026 : M5 validé en double et clos (trois séances comparées du 04/12 au 11/12, aucun écart de calcul), lot M6a (actions du moteur en séance) commencé sur 🧪 TEST (M6a.0 opération commune, M6a.1 « Proposer un autre RM », M6a.2 « Remplacer par… », M6a.3 annulation de la séance planifiée, M6a.4 séries sautées et M6a.5 recalcul en séance codés et essayés sur 🧪 TEST le 17/12/2026, reste l'usage en séance réelle). Détail et statut : docs `claude/fitengine-moteur-lot-*.md` du Projet, et la section « Moteur dans l'app » plus bas.
+- **Chantier actuel** : le moteur Coaching embarqué dans l'app (Chaquopy), lots M0 à M7. Au 14/12/2026 : M5 validé en double et clos (trois séances comparées du 04/12 au 11/12, aucun écart de calcul), lot M6a (actions du moteur en séance) commencé sur 🧪 TEST (M6a.0 opération commune, M6a.1 « Proposer un autre RM », M6a.2 « Remplacer par… », M6a.3 annulation de la séance planifiée, M6a.4 séries sautées et M6a.5 recalcul en séance codés et essayés sur 🧪 TEST le 17/12/2026, reste l'usage en séance réelle), lot M6b (écrans de réglage du moteur) codé et essayé sur 🧪 TEST le 17/12/2026. Détail et statut : docs `claude/fitengine-moteur-lot-*.md` du Projet, et la section « Moteur dans l'app » plus bas.
 
 ## Stack
 
@@ -133,9 +133,20 @@ Développé et essayé sur 🧪 TEST ; activé sur 🟢 TOUS LES JOURS le 17/12/
 - **Écran allumé pendant les essais adb** (17/12/2026, accord de Romain) : `adb shell svc power stayon usb` (téléphone branché = écran jamais éteint, donc pas de verrouillage) ; pour revenir en arrière : `adb shell svc power stayon false`.
 - **Import des données du moteur : plans de l'app gardés (M6a.0, incident du 10/12/2026)**. L'import remplaçait `plans_en_attente.json` sans un mot : un plan généré dans l'app après le dernier import disparaissait et l'ancien plan du PC revenait. `EngineImport.droppedPlans` liste les plans de l'app absents du fichier ; la confirmation les affiche (« ATTENTION, plan(s) en attente de l'app absent(s) de ce fichier ») avec « Garder » (défaut, choix de Romain), « Retirer » (comportement d'avant) et « Annuler » (libellés courts : trois boutons longs étaient empilés par Android et sortaient de l'écran, essai du 10/12/2026). Garder (`EngineImport.withAppPlans`) remet les plans de l'app plus récents que le plan du PC du même type et du même cycle, par la règle de `EngineSession.withPendingPlan` ; le total des plans suit, `verify` reste exact. JUnit `EngineImportPlansTest`. Pendant la validation en double, un plan gardé de cette façon n'existe pas sur le PC (il ne le comparera pas).
 
+## Moteur dans l'app : réglages (lot M6b, depuis le 17/12/2026)
+
+Ce qui se modifiait dans l'Excel ou le CSV se modifie dans l'app. Visible seulement quand `BuildConfig.ENGINE_SETTINGS` est vrai (`build.gradle`) : vrai pour `dev` (🧪 TEST), faux pour `debug` (🟢 TOUS LES JOURS) et `release` ; l'activer sur 🟢 est une décision de Romain.
+
+- **Où** (choix de Romain) : Réglages > Moteur > « Cycles », « Groupes de remplacement », « Disques » ; écran d'un exercice > menu « ... » > « Réglages moteur » et « PR du moteur ». Un seul écran, `ui/EngineSettingsActivity`, en cinq modes. L'assistance reste dans Edit Exercise.
+- **Calcul et validation** : `EngineSettings` (pur, JUnit `EngineSettingsTest`) pour cycles, groupes, disques et réglages d'un exercice. Format des données moteur version 1 inchangé. Hold / reps verrouillé dès que l'exercice a un PR.
+- **PR saisi à la main** : le calcul est dans le moteur (`moteur_app.saisir_pr`, `PythonEngine.savePr`, règles dans `RULES.md` §9 point 45 de Coaching), l'app n'en fait que la confirmation et l'écriture (`EnginePrEntry`, JUnit `EnginePrEntryTest`, fixture `saisie_pr_synthetique.json` régénérée par `python scripts\test_saisie_pr_app.py --fixture-app` dans Coaching). La cascade est affichée avant d'écrire ; annulable dans « Historique des PR » comme les PR d'un bilan.
+- **Écriture** : `EngineRepository`, atomique et relue, avec une copie `apres_reglage_*` / `apres_saisie_pr` comme les actions M6a. Chaque réglage laisse une ligne d'origine `reglage` dans `historique_pr.jsonl` (ce qui a été touché).
+- **Import du PC** : ce qui a été réglé dans l'app et que le fichier du PC contredit est listé avant d'écrire, avec Garder (défaut) / Retirer / Annuler (`EngineAppChanges`, JUnit `EngineAppChangesTest`, dialogue dans `ui/EngineImportFlow`). « Retirer » écrit une ligne `reglage_abandon`, la valeur n'est plus proposée aux imports suivants.
+- Au 17/12/2026 : 569 tests JUnit (`:verifit:testDevUnitTest`), 0 échec.
+
 ## Limite connue
 
-Une session Claude sans shell sur le PC ne peut ni builder ni tester. Depuis le lot M3 (17/11/2026), une session avec shell sur le PC (Desktop Commander) builde, lance les tests JUnit et installe par adb (voir Build ci-dessous) ; l'essai à l'écran reste à Romain (téléphone verrouillé).
+Une session Claude sans shell sur le PC ne peut ni builder ni tester. Depuis le lot M3 (17/11/2026), une session avec shell sur le PC (Desktop Commander) builde, lance les tests JUnit et installe par adb (voir Build ci-dessous) ; l'essai à l'écran est possible par adb quand le téléphone est branché et que l'écran reste allumé (`adb shell svc power stayon usb`), sinon il reste à Romain.
 
 ## Build
 

@@ -59,12 +59,13 @@ public final class EnginePrHistory
     public static final class Group
     {
         public final String id;        // bilan, annulation ou import : horodatage
-        public final String origin;    // "bilan", "annulation", "import"
+        public final String origin;    // "bilan", "manuel" (lot M6b), "annulation", "import"
         public final String exercise;
         public final String cancels;   // annulation : identifiant du bilan annule
         public final String source;    // import : fichier du PC
         public final List<Change> changes = new ArrayList<Change>();
-        String cancelledAt;            // bilan annule : horodatage de l'annulation
+        String cancelledAt;            // bilan ou saisie annule : horodatage de l'annulation
+        boolean cancelsManual;         // annulation : elle vise une saisie a la main
 
         Group(String id, String origin, String exercise, String cancels, String source)
         {
@@ -80,10 +81,10 @@ public final class EnginePrHistory
             return cancelledAt;
         }
 
-        // Seuls les PR d'un bilan, pas encore annules, peuvent etre annules.
+        // Les PR d'un bilan ou d'une saisie a la main, pas encore annules, peuvent etre annules.
         public boolean cancellable()
         {
-            return "bilan".equals(origin) && cancelledAt == null;
+            return ("bilan".equals(origin) || "manuel".equals(origin)) && cancelledAt == null;
         }
     }
 
@@ -97,7 +98,8 @@ public final class EnginePrHistory
         {
             JsonObject ev = EngineJson.parseStrictObject(line.trim());
             String origin = EngineJson.stringOrNull(ev, "origine");
-            if (!"bilan".equals(origin) && !"annulation".equals(origin) && !"import".equals(origin))
+            if (!"bilan".equals(origin) && !"manuel".equals(origin) && !"annulation".equals(origin)
+                    && !"import".equals(origin))
             {
                 continue; // plans_sortis, ou sorte de ligne future
             }
@@ -119,7 +121,17 @@ public final class EnginePrHistory
         }
         for (JsonObject ev : cancels)
         {
-            Group target = byKey.get("bilan|" + EngineJson.stringOrNull(ev, "annule") + "|" + EngineJson.stringOrNull(ev, "exercice"));
+            String suffix = EngineJson.stringOrNull(ev, "annule") + "|" + EngineJson.stringOrNull(ev, "exercice");
+            Group target = byKey.get("bilan|" + suffix);
+            if (target == null)
+            {
+                target = byKey.get("manuel|" + suffix);
+                Group cancel = byKey.get("annulation|" + EngineJson.stringOrNull(ev, "bilan") + "|" + EngineJson.stringOrNull(ev, "exercice"));
+                if (target != null && cancel != null)
+                {
+                    cancel.cancelsManual = true;
+                }
+            }
             if (target != null && target.cancelledAt == null)
             {
                 target.cancelledAt = EngineJson.stringOrNull(ev, "bilan");
@@ -159,9 +171,9 @@ public final class EnginePrHistory
     public static String text(Group g)
     {
         StringBuilder s = new StringBuilder(g.exercise).append('\n');
-        if ("bilan".equals(g.origin))
+        if ("bilan".equals(g.origin) || "manuel".equals(g.origin))
         {
-            s.append("Bilan du ").append(dateTime(g.id));
+            s.append("bilan".equals(g.origin) ? "Bilan du " : "Saisie à la main du ").append(dateTime(g.id));
             if (g.cancelledAt != null)
             {
                 s.append(" (annulé le ").append(dateTime(g.cancelledAt)).append(')');
@@ -169,7 +181,8 @@ public final class EnginePrHistory
         }
         else if ("annulation".equals(g.origin))
         {
-            s.append("Annulation du ").append(dateTime(g.id)).append(" (bilan du ").append(dateTime(g.cancels)).append(')');
+            s.append("Annulation du ").append(dateTime(g.id)).append(g.cancelsManual ? " (saisie du " : " (bilan du ")
+                    .append(dateTime(g.cancels)).append(')');
         }
         else
         {
@@ -281,12 +294,21 @@ public final class EnginePrHistory
 
     public static String cancellationText(Cancellation c)
     {
-        StringBuilder s = new StringBuilder(c.exercise).append(", bilan du ").append(dateTime(c.bilanId)).append('\n');
+        return cancellationText(c, false);
+    }
+
+    // `manual` : les PR annules viennent d'une saisie a la main (ni journal des series, ni plan).
+    public static String cancellationText(Cancellation c, boolean manual)
+    {
+        StringBuilder s = new StringBuilder(c.exercise).append(manual ? ", saisie du " : ", bilan du ").append(dateTime(c.bilanId)).append('\n');
         for (Change ch : c.changes)
         {
             s.append("  RM ").append(ch.rm).append(" : ").append(kgOrEmpty(ch.before)).append(" → ").append(kgOrEmpty(ch.after)).append('\n');
         }
-        s.append('\n').append(c.correctedLines).append(" ligne(s) du journal des séries marquée(s) « correction ».\n");
+        if (!manual)
+        {
+            s.append('\n').append(c.correctedLines).append(" ligne(s) du journal des séries marquée(s) « correction ».\n");
+        }
         if (!c.restoredPlans.isEmpty())
         {
             s.append("Plan(s) remis en attente :");
@@ -301,7 +323,8 @@ public final class EnginePrHistory
         {
             s.append("\n⚠ ").append(w).append('\n');
         }
-        s.append("\nRappel : corrige aussi la série dans le carnet, puis fais un bilan : il écrira la tentative réelle "
+        s.append(manual ? "\nCopie automatique avant écriture."
+                : "\nRappel : corrige aussi la série dans le carnet, puis fais un bilan : il écrira la tentative réelle "
                 + "(mémoire d'échec). Copie automatique avant écriture.");
         return s.toString();
     }

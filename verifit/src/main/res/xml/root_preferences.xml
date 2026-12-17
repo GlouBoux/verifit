@@ -76,6 +76,28 @@
             app:title="Suivi des plans"
             app:useSimpleSummaryProvider="false" />
 
+        <!-- Lot M6b (17/12/2026) : visibles seulement si BuildConfig.ENGINE_SETTINGS. -->
+        <Preference
+            app:key="cyclesmoteur"
+            app:summary="Composer les cycles, en créer un"
+            app:title="Cycles"
+            app:isPreferenceVisible="false"
+            app:useSimpleSummaryProvider="false" />
+
+        <Preference
+            app:key="groupesmoteur"
+            app:summary="Les exercices que « Remplacer par… » propose l'un pour l'autre"
+            app:title="Groupes de remplacement"
+            app:isPreferenceVisible="false"
+            app:useSimpleSummaryProvider="false" />
+
+        <Preference
+            app:key="disquesmoteur"
+            app:summary="Disques disponibles par côté, pour les exercices à la barre"
+            app:title="Disques"
+            app:isPreferenceVisible="false"
+            app:useSimpleSummaryProvider="false" />
+
         <Preference
             app:key="donneesmoteur"
             app:summary="Tableaux RM → poids et réglages, en lecture seule"

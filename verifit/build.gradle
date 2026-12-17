@@ -32,6 +32,10 @@ android {
         // buildTypes).
         buildConfigField "boolean", "ENGINE_IN_SESSION", "false"
 
+        // Lot M6b (17/12/2026) : ecrans de reglage du moteur (cycles, reglages d'un exercice,
+        // PR a la main, disques). Variante dev seulement tant que Romain ne les a pas valides.
+        buildConfigField "boolean", "ENGINE_SETTINGS", "false"
+
         // Retour Romain 28/09/2026 : "un numero de build [...] pour verifier qu'on
         // parle bien de la meme version" (voir SettingsActivity, preference "version").
         // Horodatage genere automatiquement a CHAQUE build (aucun geste manuel, donc
@@ -90,6 +94,7 @@ android {
             signingConfig signingConfigs.debug
             applicationIdSuffix ".dev"
             buildConfigField "String", "DATA_FOLDER_SUFFIX", '"_dev"'
+            buildConfigField "boolean", "ENGINE_SETTINGS", "true"
             buildConfigField "boolean", "ENGINE_END_OF_SESSION", "true"
             buildConfigField "boolean", "ENGINE_IN_SESSION", "true"
         }

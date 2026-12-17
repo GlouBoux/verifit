@@ -142,8 +142,8 @@ public class PrHistoryActivity extends AppCompatActivity
                 }
                 AlertDialog dialog = new AlertDialog.Builder(this)
                         .setTitle("Annuler ces PR ?")
-                        .setMessage(EnginePrHistory.cancellationText(done))
-                        .setPositiveButton("Annuler les PR", (d, w) -> confirmCancel(input, done))
+                        .setMessage(EnginePrHistory.cancellationText(done, "manuel".equals(g.origin)))
+                        .setPositiveButton("Annuler les PR", (d, w) -> confirmCancel(input, done, "manuel".equals(g.origin)))
                         .setNegativeButton("Garder", null)
                         .show();
                 Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
@@ -155,7 +155,7 @@ public class PrHistoryActivity extends AppCompatActivity
         }, AppNames.FILE_PREFIX + "-annulation-pr").start();
     }
 
-    private void confirmCancel(final EngineStorage.Loaded input, final EnginePrHistory.Cancellation c)
+    private void confirmCancel(final EngineStorage.Loaded input, final EnginePrHistory.Cancellation c, final boolean manual)
     {
         if (!BackupManager.snapshot(this, MainActivity.dataStorage, "avant_annulation_pr"))
         {
@@ -180,7 +180,9 @@ public class PrHistoryActivity extends AppCompatActivity
                     EngineRepository.rewrite(getApplicationContext(), next, current.state);
                     saved = true;
                     title = "PR annulés";
-                    text = "Écrit et relu sur le téléphone : " + c.changes.size() + " RM remis, "
+                    text = manual ? "Écrit et relu sur le téléphone : " + c.changes.size() + " RM remis. "
+                            + "Copie automatique faite avant (avant_annulation_pr)."
+                            : "Écrit et relu sur le téléphone : " + c.changes.size() + " RM remis, "
                             + c.correctedLines + " ligne(s) du journal marquée(s), " + c.restoredPlans.size()
                             + " plan(s) remis en attente. Copie automatique faite avant (avant_annulation_pr).\n\n"
                             + "Pense à corriger la série dans le carnet avant le prochain bilan.";
