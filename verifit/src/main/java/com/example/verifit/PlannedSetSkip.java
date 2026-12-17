@@ -117,6 +117,17 @@ public final class PlannedSetSkip
             throw new IllegalArgumentException("« " + exercise + " » absent du plan en attente");
         }
         JsonArray sets = block.getAsJsonArray("sets");
+        // Correctif du 17/12/2026 (essai a l'ecran) : le carnet peut garder, avant les series du
+        // plan, des series prevues d'un plan precedent du meme jour (seance annulee apres une
+        // serie cochee, puis nouvelle seance generee). Le plan en attente correspond alors aux
+        // DERNIERES series prevues du carnet : on decale le rang d'autant. Le controle des valeurs
+        // ci-dessous reste le garde-fou.
+        int offset = Math.max(0, i - sets.size());
+        if (rank < offset)
+        {
+            throw new IllegalArgumentException("série d'un plan précédent, absente du plan en attente");
+        }
+        rank -= offset;
         if (rank >= sets.size())
         {
             throw new IllegalArgumentException("plan et carnet ne correspondent plus (série " + (rank + 1) + " absente du plan)");

@@ -28,8 +28,8 @@ android {
         buildConfigField "boolean", "ENGINE_END_OF_SESSION", "false"
 
         // Lot M6a (17/12/2026) : actions du moteur pendant la seance (« Proposer un autre RM »...).
-        // Actives seulement dans la variante dev (« FitEngine Test ») tant qu'elles n'ont pas servi
-        // en seance reelle : l'app de tous les jours (debug) ne les montre pas.
+        // Valeur par defaut (release) ; actives dans dev et, depuis le 17/12/2026, dans debug (voir
+        // buildTypes).
         buildConfigField "boolean", "ENGINE_IN_SESSION", "false"
 
         // Retour Romain 28/09/2026 : "un numero de build [...] pour verifier qu'on
@@ -78,8 +78,12 @@ android {
         // Lot M5b (04/12/2026) : validation en double du bilan de fin de seance lancee par Romain
         // (lot M4 valide) : le bilan est actif dans l'app de tous les jours (build debug). Release
         // reste a false (non utilise).
+        // Lot M6a (17/12/2026, accord de Romain) : les actions du moteur en seance (Next PR,
+        // Remplacer par..., annulation de la seance planifiee, series sautees, recalcul) passent
+        // dans l'app de tous les jours pour servir en seance reelle (critere de sortie du lot).
         debug {
             buildConfigField "boolean", "ENGINE_END_OF_SESSION", "true"
+            buildConfigField "boolean", "ENGINE_IN_SESSION", "true"
         }
         dev {
             initWith debug

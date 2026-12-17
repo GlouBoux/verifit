@@ -332,7 +332,15 @@ public class AddExerciseWorkoutSetAdapter extends RecyclerView.Adapter<AddExerci
         // d'un jour) peut afficher des series importees.
         // Lot M6a.4 : une serie prevue sautee en seance est attenuee (raison dans
         // « Sauter une serie… » de l'ecran de l'exercice, voir PlannedSetSkip).
-        holder.cardView.setAlpha(Workout_Sets.get(position).isSkipped() ? 0.4f : 1f);
+        // Barre aussi le poids et les reps (essai du 17/12/2026 : l'attenuation seule se voyait
+        // peu sur fond sombre).
+        boolean skipped = Workout_Sets.get(position).isSkipped();
+        holder.cardView.setAlpha(skipped ? 0.45f : 1f);
+        for (android.widget.TextView tv : new android.widget.TextView[] {holder.tv_weight, holder.tv_reps})
+        {
+            tv.setPaintFlags(skipped ? tv.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                    : tv.getPaintFlags() & ~android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        }
 
         holder.discrepancyBadge.setVisibility(
             Workout_Sets.get(position).hasDiscrepancy() ? View.VISIBLE : View.GONE

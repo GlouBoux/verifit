@@ -113,6 +113,35 @@ public class PlannedSetSkipTest
     }
 
     @Test
+    public void plan_seriesDUnPlanPrecedentDevantLesSeriesDuPlan_rangDecale() throws IOException
+    {
+        // Essai du 17/12/2026 : seance annulee apres une serie cochee, puis nouvelle seance
+        // generee le meme jour. La serie cochee de l'ancien plan reste devant dans le carnet.
+        WorkoutDay d = session();
+        WorkoutSet old = DataStorage.plannedSet(DATE, SQUAT, "Legs", new ImportedSet(120.0, 3.0, "S1"));
+        old.setCompleted(true);
+        List<WorkoutSet> sets = new ArrayList<WorkoutSet>();
+        sets.add(old);
+        sets.addAll(d.getSets());
+        WorkoutSet s2 = PlannedSetSkip.candidates(sets, SQUAT).get(1);
+        JsonArray planSets = squatSets(PlannedSetSkip.planText(planText(), sets, s2, "fatigue"));
+        assertEquals("fatigue", planSets.get(3).getAsJsonObject().get("sautee").getAsString());
+        for (int i : new int[] {0, 1, 2, 4})
+        {
+            assertFalse(planSets.get(i).getAsJsonObject().has("sautee"));
+        }
+        try
+        {
+            PlannedSetSkip.planText(planText(), sets, old, "fatigue");
+            fail("série de l'ancien plan");
+        }
+        catch (IllegalArgumentException expected)
+        {
+            assertTrue(expected.getMessage().contains("plan précédent"));
+        }
+    }
+
+    @Test
     public void plan_quiNeCorrespondPlus_refuse() throws IOException
     {
         WorkoutDay d = session();

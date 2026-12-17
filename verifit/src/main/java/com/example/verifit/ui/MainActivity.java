@@ -214,6 +214,21 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         bottomNavigationView.setOnNavigationItemSelectedListener(this);
     }
 
+    // Indice du jour d'aujourd'hui dans le carrousel (correctif du 17/12/2026), le milieu de la
+    // liste si la date n'y est pas (impossible en pratique : la liste va de -5 a +5 ans).
+    static int todayIndex(List<WorkoutDay> days)
+    {
+        String today = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
+        for (int i = 0; i < days.size(); i++)
+        {
+            if (today.equals(days.get(i).getDate()))
+            {
+                return i;
+            }
+        }
+        return Math.max(0, ((days.size() + 1) / 2) - 1);
+    }
+
     // Initialize View pager object
     public void initViewPager()
     {
@@ -274,7 +289,11 @@ public class MainActivity extends AppCompatActivity implements BottomNavigationV
         }
         else
         {
-            viewPager2.setCurrentItem(((dataStorage.getInfiniteWorkoutDays().size()+1)/2)-1); // Navigate to today (first launch only)
+            // Navigate to today (first launch only). Correctif du 17/12/2026 : l'ancien calcul du
+            // « milieu » de la liste, ((taille+1)/2)-1, tombait sur la veille selon les annees
+            // bissextiles (3 652 jours au 17/12/2026, aujourd'hui a l'indice 1 826, calcul 1 825),
+            // et le saut anime laissait le premier balayage sans effet. On cherche la date du jour.
+            viewPager2.setCurrentItem(todayIndex(dataStorage.getInfiniteWorkoutDays()), false);
         }
 
         viewPager2.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
