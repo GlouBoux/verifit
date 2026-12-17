@@ -3,8 +3,10 @@ package com.example.verifit;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -69,6 +71,11 @@ public final class EngineEndOfSessionView
         return s.toString().trim();
     }
 
+    // Format proche de la sync du PC (2_Sync_FitEngine.bat), affiche en police a chasse fixe
+    // (retour Romain du 16/12/2026 : bilan peu lisible). Une ligne courte par RM, colonnes
+    // alignees ; la serie qui justifie les PR n'est ecrite qu'une fois par exercice (« d'apres »),
+    // au lieu d'etre repetee sur chaque RM de la cascade, ce qui faisait passer les lignes a la
+    // ligne sur le telephone.
     private static void prs(StringBuilder s, EngineEndOfSession.Result r, String currentYear)
     {
         if (r.prs.isEmpty())
@@ -76,30 +83,72 @@ public final class EngineEndOfSessionView
             s.append("Aucun nouveau PR.\n\n");
             return;
         }
-        s.append("NOUVEAUX PR PROPOSÉS (").append(r.prCount()).append(" RM, ")
+        s.append("NOUVEAUX PR (").append(r.prCount()).append(" RM, ")
                 .append(r.prs.size()).append(r.prs.size() > 1 ? " exercices" : " exercice").append(")\n");
-        // Une ligne vide avant chaque exercice : le bilan etait trop compact (retour Romain du 10/12/2026).
+        // Une ligne vide avant chaque exercice (retour Romain du 10/12/2026).
         for (EngineEndOfSession.ExercisePr p : r.prs)
         {
             s.append('\n').append(p.exercise).append('\n');
+            int rmWidth = 1;
+            int beforeWidth = 1;
             for (EngineEndOfSession.Change c : p.changes)
             {
-                s.append("  RM ").append(c.rm).append(" : ")
-                        .append(c.before == null ? "vide" : kg(c.before)).append(" → ").append(kg(c.after));
+                rmWidth = Math.max(rmWidth, String.valueOf(c.rm).length());
+                beforeWidth = Math.max(beforeWidth, before(c).length());
+            }
+            boolean filledFromAbove = false;
+            Set<String> sources = new LinkedHashSet<>();
+            for (EngineEndOfSession.Change c : p.changes)
+            {
+                s.append("  RM ").append(padLeft(String.valueOf(c.rm), rmWidth)).append(" : ")
+                        .append(padRight(before(c), beforeWidth)).append(" → ").append(kg(c.after));
                 if (c.justification == null)
                 {
-                    s.append(" (case vide remplie depuis les RM au-dessus)");
+                    s.append(" *");
+                    filledFromAbove = true;
                 }
                 else
                 {
-                    s.append(" (").append(kg(c.justification.weight).replace(" kg", "")).append(" × ")
-                            .append(c.justification.reps).append(" le ").append(shortDate(c.justification.date, currentYear))
-                            .append(c.justification.cascade ? ", cascade" : "").append(')');
+                    sources.add(kg(c.justification.weight).replace(" kg", "") + " × " + c.justification.reps
+                            + " le " + shortDate(c.justification.date, currentYear));
                 }
                 s.append('\n');
             }
+            for (String source : sources)
+            {
+                s.append("  d'après ").append(source).append('\n');
+            }
+            if (filledFromAbove)
+            {
+                s.append("  * case vide remplie par les RM au-dessus\n");
+            }
         }
         s.append('\n');
+    }
+
+    private static String before(EngineEndOfSession.Change c)
+    {
+        return c.before == null ? "vide" : kg(c.before).replace(" kg", "");
+    }
+
+    static String padLeft(String text, int width)
+    {
+        StringBuilder b = new StringBuilder();
+        for (int i = text.length(); i < width; i++)
+        {
+            b.append(' ');
+        }
+        return b.append(text).toString();
+    }
+
+    static String padRight(String text, int width)
+    {
+        StringBuilder b = new StringBuilder(text);
+        while (b.length() < width)
+        {
+            b.append(' ');
+        }
+        return b.toString();
     }
 
     private static void tracking(StringBuilder s, EngineEndOfSession.Result r)
@@ -131,28 +180,28 @@ public final class EngineEndOfSessionView
                     }
                 }
             }
-            s.append("  Objectifs atteints : ").append(done).append('/').append(plan.rows.size());
+            s.append("Objectifs atteints : ").append(done).append('/').append(plan.rows.size());
             if (filet > 0)
             {
                 s.append(" (dont ").append(filet).append(" par le filet)");
             }
             s.append(plan.complete ? ", plan terminé" : "").append('\n');
-            // Une ligne vide a chaque changement d'exercice, et avant les series hors plan
-            // (retour Romain du 10/12/2026 : bilan trop compact).
+            // Le nom de l'exercice en titre, une fois, puis une ligne courte par serie (16/12/2026) ;
+            // une ligne vide a chaque changement d'exercice et avant les series hors plan (10/12/2026).
             String previous = null;
             for (JsonObject row : plan.rows)
             {
                 String exercise = str(row, "exercice");
                 if (!exercise.equals(previous))
                 {
-                    s.append('\n');
+                    s.append('\n').append(exercise).append('\n');
                     previous = exercise;
                 }
                 s.append("  ").append(rowLine(row)).append('\n');
             }
             if (!plan.unplanned.isEmpty())
             {
-                s.append('\n');
+                s.append("\nHors plan\n");
             }
             for (JsonObject hp : plan.unplanned)
             {
@@ -170,37 +219,39 @@ public final class EngineEndOfSessionView
         }
     }
 
-    // « ✓ Squat S1 : 90 kg × 8 », « ✗ Squat S2 : 80 kg × 10, tenu 7 », « · … pas encore tenté ».
+    // Sous le titre de l'exercice (16/12/2026) : « S1 ✓ 90 kg × 8 », « S2 ✗ 80 kg × 10, tenu 7 »,
+    // « S1 ✓ 31 kg × 7, filet (tenu 6) », « S3 · 60 kg × 15, pas tenté ». Une serie tentee et
+    // ratee est un echec meme sans PR a ce RM (statut « aucune_donnee » avec tentative_reps).
     static String rowLine(JsonObject row)
     {
         String unit = "sec".equals(str(row, "unite")) ? " s" : "";
-        String target = str(row, "exercice") + " " + str(row, "serie") + " : "
-                + kg(num(row, "charge_prevue")) + " × " + row.get("rm").getAsInt() + unit;
+        String target = kg(num(row, "charge_prevue")) + " × " + row.get("rm").getAsInt() + unit;
+        String serie = str(row, "serie");
         String statut = str(row, "statut");
         JsonElement attempt = row.get("tentative_reps");
         boolean tried = attempt != null && !attempt.isJsonNull();
         if ("battu".equals(statut))
         {
-            return "✓ " + target + (bool(row, "battu_par_filet") ? ", rattrapé par le filet (tenu " + attempt.getAsInt() + ")" : "");
+            return serie + " ✓ " + target + (bool(row, "battu_par_filet") && tried ? ", filet (tenu " + attempt.getAsInt() + ")" : "");
         }
         if (tried)
         {
-            return "✗ " + target + ", tenu " + attempt.getAsInt() + unit + " (échec)";
+            return serie + " ✗ " + target + ", tenu " + attempt.getAsInt() + unit;
         }
         if ("aucune_donnee".equals(statut))
         {
-            return "· " + target + ", pas encore tenté (aucun PR à ce RM)";
+            return serie + " · " + target + ", pas tenté (aucun PR)";
         }
-        return "· " + target + ", pas encore tenté";
+        return serie + " · " + target + ", pas tenté";
     }
 
-    // « + Hors plan : Squat 60 kg × 15, record ».
+    // Sous « Hors plan » : « + Squat 60 kg × 15, record ».
     static String unplannedLine(JsonObject row)
     {
         String unit = "sec".equals(str(row, "unite")) ? " s" : "";
         String statut = str(row, "statut");
         String verdict = "battu".equals(statut) ? "record" : "echec".equals(statut) ? "échec" : "sans record";
-        return "+ Hors plan : " + str(row, "exercice") + " " + kg(num(row, "charge_prevue")) + " × "
+        return "+ " + str(row, "exercice") + " " + kg(num(row, "charge_prevue")) + " × "
                 + row.get("tentative_reps").getAsInt() + unit + ", " + verdict;
     }
 
@@ -215,12 +266,12 @@ public final class EngineEndOfSessionView
         s.append("AU « VALIDER »\n");
         if (!r.prs.isEmpty())
         {
-            s.append("  ").append(r.prCount()).append(" PR écrits, chacun tracé dans l'historique des PR\n");
+            s.append("  ").append(r.prCount()).append(" PR écrits (historique des PR)\n");
         }
-        s.append("  ").append(r.journal.size()).append(" ligne(s) ajoutée(s) au journal des séries");
+        s.append("  ").append(r.journal.size()).append(" ligne(s) au journal des séries");
         if (r.alreadyWritten > 0)
         {
-            s.append(" (").append(r.alreadyWritten).append(" déjà écrite(s) à l'identique, ignorée(s))");
+            s.append("\n  (").append(r.alreadyWritten).append(" déjà écrite(s), ignorée(s))");
         }
         s.append('\n');
         List<String> removed = r.plansToRemove;
@@ -230,11 +281,11 @@ public final class EngineEndOfSessionView
             for (String name : removed)
             {
                 String label = name.endsWith(".json") ? name.substring(0, name.length() - 5) : name;
-                s.append("\n    ").append(planTitle(label)).append(r.superseded.contains(name) ? ", remplacé" : ", terminé");
+                s.append("\n  ").append(planTitle(label)).append(r.superseded.contains(name) ? ", remplacé" : ", terminé");
             }
             s.append('\n');
         }
-        s.append("  Copie automatique avant écriture. Rien n'est écrit si tu fermes.");
+        s.append("  Copie automatique avant écriture.\n  Rien n'est écrit si tu fermes.");
     }
 
     private static String str(JsonObject o, String key)

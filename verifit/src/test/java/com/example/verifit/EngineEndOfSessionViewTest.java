@@ -27,22 +27,49 @@ public class EngineEndOfSessionViewTest
         EngineEndOfSession.Result r = EngineEndOfSession.parse(EngineEndOfSessionTest.fixture());
         String text = EngineEndOfSessionView.text(r, "2026-11-20T19:30:00");
         assertEquals("Bilan de fin de séance", EngineEndOfSessionView.title(r));
-        assertTrue(EngineEndOfSessionView.text(r, "2027-01-02T10:00:00").contains("  RM 8 : 85 kg → 90 kg (90 × 8 le 20/11/2026)\n"));
-        assertTrue(text, text.contains("NOUVEAUX PR PROPOSÉS (8 RM, 1 exercice)"));
-        assertTrue(text, text.contains("  RM 8 : 85 kg → 90 kg (90 × 8 le 20/11)\n"));
-        assertTrue(text, text.contains("  RM 7 : vide → 90 kg (90 × 8 le 20/11, cascade)\n"));
-        assertTrue(text, text.contains("  RM 9 : vide → 78 kg (case vide remplie depuis les RM au-dessus)\n"));
-        assertTrue(text, text.contains("FORCE, CYCLE A (PLAN DU 19/11)\n  Objectifs atteints : 1/2\n"));
-        assertTrue(text, text.contains("  ✓ Squat S1 : 90 kg × 8\n"));
-        assertTrue(text, text.contains("  ✗ Squat S2 : 80 kg × 10, tenu 7 (échec)\n"));
-        assertTrue(text, text.contains("  + Hors plan : Squat 60 kg × 15, record\n"));
-        // Ligne vide avant chaque exercice et avant les series hors plan (10/12/2026).
+        // Format proche de la sync du PC, colonnes alignees en chasse fixe (16/12/2026).
+        assertTrue(EngineEndOfSessionView.text(r, "2027-01-02T10:00:00").contains("  d'après 90 × 8 le 20/11/2026\n"));
+        assertTrue(text, text.contains("NOUVEAUX PR (8 RM, 1 exercice)"));
+        assertTrue(text, text.contains("  RM 15 : vide → 60 kg\n"));
+        assertTrue(text, text.contains("  RM  8 : 85   → 90 kg\n"));
+        assertTrue(text, text.contains("  RM  7 : vide → 90 kg\n"));
+        assertTrue(text, text.contains("  RM  9 : vide → 78 kg *\n"));
+        // La serie qui justifie n'est ecrite qu'une fois, meme si elle porte plusieurs RM (cascade).
+        assertTrue(text, text.contains("  d'après 90 × 8 le 20/11\n"));
+        assertEquals(text, text.indexOf("d'après 90 × 8"), text.lastIndexOf("d'après 90 × 8"));
+        assertTrue(text, text.contains("  * case vide remplie par les RM au-dessus\n"));
+        assertTrue(text, text.contains("FORCE, CYCLE A (PLAN DU 19/11)\nObjectifs atteints : 1/2\n"));
+        assertTrue(text, text.contains("Objectifs atteints : 1/2\n\nSquat\n  S1 ✓ 90 kg × 8\n  S2 ✗ 80 kg × 10, tenu 7\n"));
+        assertTrue(text, text.contains("\n\nHors plan\n  + Squat 60 kg × 15, record\n"));
+        // Ligne vide avant chaque exercice (10/12/2026).
         assertTrue(text, text.contains("1 exercice)\n\nSquat\n"));
-        assertTrue(text, text.contains("Objectifs atteints : 1/2\n\n  ✓ Squat S1"));
-        assertTrue(text, text.contains("(échec)\n\n  + Hors plan"));
-        assertTrue(text, text.contains("  8 PR écrits"));
-        assertTrue(text, text.contains("  3 ligne(s) ajoutée(s) au journal des séries\n"));
+        assertTrue(text, text.contains("  8 PR écrits (historique des PR)\n"));
+        assertTrue(text, text.contains("  3 ligne(s) au journal des séries\n"));
         assertTrue(text, text.endsWith("Rien n'est écrit si tu fermes."));
+        // Aucune ligne trop longue pour l'ecran d'un telephone en chasse fixe.
+        for (String line : text.split("\n"))
+        {
+            assertTrue(line, line.length() <= 42);
+        }
+    }
+
+    @Test
+    public void ligneDeSuivi_filetEchecSansPrEtPasTente()
+    {
+        com.google.gson.JsonObject row = com.google.gson.JsonParser.parseString(
+                "{\"exercice\": \"Shoulder Press Mid\", \"serie\": \"S1\", \"unite\": \"reps\", \"rm\": 7,"
+                + " \"charge_prevue\": 31.0, \"statut\": \"battu\", \"battu_par_filet\": true, \"tentative_reps\": 6}").getAsJsonObject();
+        assertEquals("S1 ✓ 31 kg × 7, filet (tenu 6)", EngineEndOfSessionView.rowLine(row));
+        row.addProperty("statut", "aucune_donnee");
+        row.addProperty("battu_par_filet", false);
+        row.addProperty("tentative_reps", 12);
+        row.addProperty("rm", 15);
+        row.addProperty("charge_prevue", 16.0);
+        assertEquals("S1 ✗ 16 kg × 15, tenu 12", EngineEndOfSessionView.rowLine(row));
+        row.add("tentative_reps", com.google.gson.JsonNull.INSTANCE);
+        assertEquals("S1 · 16 kg × 15, pas tenté (aucun PR)", EngineEndOfSessionView.rowLine(row));
+        row.addProperty("statut", "attente");
+        assertEquals("S1 · 16 kg × 15, pas tenté", EngineEndOfSessionView.rowLine(row));
     }
 
     @Test

@@ -3,8 +3,11 @@ package com.example.verifit.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -127,12 +130,17 @@ public final class EndOfSessionFlow
     private static void show(final Activity activity, final EngineStorage.Loaded input, final String export,
                              final String timestamp, final EngineEndOfSession.Result result)
     {
+        // Retour Romain du 16/12/2026 : bilan peu lisible compare a la sync du PC. Police a chasse
+        // fixe (colonnes alignees comme dans la console), marges reduites et fenetre en plein
+        // ecran pour que les lignes ne passent plus a la ligne.
         ScrollView scroll = new ScrollView(activity);
         TextView text = new TextView(activity);
-        int pad = dp(activity, 20);
-        text.setPadding(pad, dp(activity, 8), pad, 0);
+        int pad = dp(activity, 12);
+        text.setPadding(pad, dp(activity, 8), pad, dp(activity, 8));
         text.setTextIsSelectable(true);
-        text.setLineSpacing(0, 1.15f);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        text.setLineSpacing(0, 1.1f);
         text.setText(EngineEndOfSessionView.text(result, timestamp));
         scroll.addView(text);
 
@@ -143,13 +151,14 @@ public final class EndOfSessionFlow
         if (!result.hasChanges())
         {
             // Rien a ecrire : le moteur est a jour, plus aucun bilan n'attend.
-            builder.setPositiveButton("OK", (d, w) -> clearPending(activity)).show();
+            fullScreen(builder.setPositiveButton("OK", (d, w) -> clearPending(activity)).show());
             return;
         }
         AlertDialog dialog = builder
                 .setPositiveButton("Valider", (d, w) -> validate(activity, input, export, timestamp, result))
                 .setNegativeButton("Plus tard", null)
                 .show();
+        fullScreen(dialog);
         Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         if (ok != null)
         {
@@ -282,6 +291,16 @@ public final class EndOfSessionFlow
         if (dialog.isShowing() && !activity.isDestroyed())
         {
             dialog.dismiss();
+        }
+    }
+
+    // Fenetre du bilan sur toute la largeur et la hauteur de l'ecran (16/12/2026).
+    private static void fullScreen(AlertDialog dialog)
+    {
+        Window window = dialog.getWindow();
+        if (window != null)
+        {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
     }
 
