@@ -75,6 +75,10 @@ public class RestTimerReceiver extends BroadcastReceiver
     // declenche, sans doublon dans le volet de notifications.
     private static final String CHANNEL_ID_ONGOING = "rest_timer_ongoing_channel_v1";
 
+    // Valeur de Notification.EXTRA_REQUEST_PROMOTED_ONGOING, ecrite en dur car absente du
+    // SDK 31 utilise pour compiler.
+    private static final String EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing";
+
     // Cle/valeur par defaut du volume du bip (0-100), partagees avec
     // AddExerciseActivity.setupTimer() (sb_volume) via les memes SharedPreferences que
     // la duree du minuteur ("seconds"). public : AddExerciseActivity vit dans le
@@ -254,6 +258,9 @@ public class RestTimerReceiver extends BroadcastReceiver
                 // un decompte non glissable en cours (meme categorie que les timers de
                 // l'appli Horloge d'Android).
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
+                // Rien de prive dans un decompte : affiche en entier sur l'ecran verrouille,
+                // meme si le telephone y masque le contenu des notifications.
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(contentIntent);
 
         // Crash UAT du 29/09/2026 (34 plantages en seance, trace adb) :
@@ -265,7 +272,11 @@ public class RestTimerReceiver extends BroadcastReceiver
         // plutot qu'un plantage.
         try
         {
-            builder.addExtras(new Bundle());
+            Bundle extras = new Bundle();
+            // Pastille du OnePlus (Live Alerts) : demande de promotion en "Live Update"
+            // (Android 16+), ignoree par les versions plus anciennes.
+            extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true);
+            builder.addExtras(extras);
             builder.setUsesChronometer(true);
             builder.setChronometerCountDown(true);
             builder.setWhen(endTimestampMillis);

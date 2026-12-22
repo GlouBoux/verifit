@@ -18,6 +18,10 @@
          l'installation (seuil de cette exigence : 33). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Decompte du repos dans la pastille du OnePlus (Live Alerts, API Live Updates
+         d'Android 16+, 22/12/2026) : permission normale, sans demande a l'ecran. Voir
+         RestTimerReceiver.postOngoingNotification(). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:name=".VerifitApplication"

@@ -144,6 +144,14 @@ Ce qui se modifiait dans l'Excel ou le CSV se modifie dans l'app. Visible seulem
 - **Import du PC** : ce qui a été réglé dans l'app et que le fichier du PC contredit est listé avant d'écrire, avec Garder (défaut) / Retirer / Annuler (`EngineAppChanges`, JUnit `EngineAppChangesTest`, dialogue dans `ui/EngineImportFlow`). « Retirer » écrit une ligne `reglage_abandon`, la valeur n'est plus proposée aux imports suivants.
 - Au 17/12/2026 : 569 tests JUnit (`:verifit:testDevUnitTest`), 0 échec.
 
+## Minuteur de repos dans la pastille du téléphone (Live Alerts, 22/12/2026)
+
+- `RestTimerReceiver.postOngoingNotification` demande la promotion en « Live Update » (Android 16+) : permission `POST_PROMOTED_NOTIFICATIONS` au manifeste et extra `android.requestPromotedOngoing`, écrit en dur car absent du SDK 31. Ni compileSdk, ni AGP, ni androidx.core à monter. Le décompte est le chronomètre natif de la notification, tenu par le système.
+- **Réglage par app, coupé par défaut** : infos de l'app > Notifications > « Afficher Mises à jour en direct sur Alertes en direct ». Sans lui, la notification reste ordinaire. Accès direct par adb : `adb shell am start -a android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS --es android.provider.extra.APP_PACKAGE <paquet>`.
+- Essayé sur 🧪 TEST le 22/12/2026 (OnePlus 13, Android 17) : pastille avec icône et secondes qui défilent hors de l'app, absente quand l'app est au premier plan (la barre de repos de l'écran la remplace), visible aussi téléphone verrouillé (confirmé par Romain). Installé sur 🟢 TOUS LES JOURS le même jour (APK d'avant : `sauvegarde_apk\fitengine-avant-pastille-repos.apk`).
+- **Écran éteint (Always-On Display)** : dépend du mode AOD du téléphone, pas du code. Constat de Romain le 22/12/2026 : le décompte s'affiche en mode AOD plein écran, pas en mode partiel ; il garde le plein écran. Réglage : Paramètres > Écran d'accueil, écran de verrouillage et style > Always-On Display. La notification est en `VISIBILITY_PUBLIC` pour ne pas être masquée sur l'écran verrouillé.
+- Garder la notification promouvable : `setOngoing(true)`, un titre, pas de vue personnalisée, pas de `setColorized`, canal jamais en `IMPORTANCE_MIN`.
+
 ## Limite connue
 
 Une session Claude sans shell sur le PC ne peut ni builder ni tester. Depuis le lot M3 (17/11/2026), une session avec shell sur le PC (Desktop Commander) builde, lance les tests JUnit et installe par adb (voir Build ci-dessous) ; l'essai à l'écran est possible par adb quand le téléphone est branché et que l'écran reste allumé (`adb shell svc power stayon usb`), sinon il reste à Romain.
